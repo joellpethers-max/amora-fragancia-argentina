@@ -1,0 +1,17 @@
+# Amora Fragancia Argentina
+
+Tienda argentina de Amora Fragancia: página estática (sin compilar) con su propio panel, precios en pesos, cuentas, WhatsApp y pedidos.
+
+- **Perfumes:** se cargan una sola vez, en la tienda de Paraguay (`publico/tienda` en Firebase). Acá solo se leen: nombre, fotos, notas y sección aparecen solos.
+- **Precios:** los pone el administrador argentino. Un perfume sin precio no se ve en la tienda. Precios, packs, cuentas y envíos se guardan en `publico/argentina`; el costo de cada perfume, en `ar_privado/costos`, que solo lee el administrador.
+- **Pedidos:** `ar_pedidos`, `ar_comprobantes` y `ar_seguimiento`, separados de los de Paraguay. Los administradores de Paraguay no los pueden leer.
+- **Administrador:** está en `js/config.js` y en `firestore.rules` (`adminAR`). El que protege de verdad es el de las reglas.
+
+## Reglas de Firebase
+Las dos tiendas usan el mismo proyecto de Firebase, así que comparten un solo archivo `firestore.rules`. Es el mismo en los dos repositorios: si cambia en uno, hay que copiarlo en el otro y publicarlo a mano en la consola de Firebase.
+
+## Pruebas (solo para desarrollo)
+En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas:
+- `python3 -m http.server 8123`
+- `pruebas/node_modules/.bin/firebase emulators:start --project demo-amora --only auth,firestore` (necesita Java)
+- `node pruebas/reglas.mjs` prueba las reglas; `node pruebas/compra.mjs demo` y `node pruebas/compra.mjs fb` hacen una compra completa.
