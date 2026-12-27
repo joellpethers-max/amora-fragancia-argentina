@@ -70,7 +70,7 @@ async function verComprobante(id) {
 let costos = {}, cortarCostos = null;
 const ganancia = p => costos[p.id] && p.precio ? p.precio - costos[p.id] : null, falta = p => p.enOrigen && !p.precio;
 const dice = g => g < 0 ? `Perdés ${gs(-g)}` : `Ganás ${gs(g)}`;
-const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en la tienda de Paraguay y aparecen acá solos. Vos les ponés el precio en pesos: hasta que lo tengan, nadie los ve.</p>
+const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en la tienda de Paraguay y aparecen acá solos. Vos les ponés el precio en pesos. Sin precio se ven con “Consultar precio” y te escriben por WhatsApp. Para esconder uno, sacale “A la venta”. <a href="https://joellpethers-max.github.io/pagina-de-ventas-amora-fragancia/" target="_blank" rel="noopener">Agregar o editar perfumes en la tienda de Paraguay</a></p>
   <div class="barra"><select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
 function pintarLista() {
   const q = filtro.q.toLowerCase(), n = E.t.productos.filter(falta).length, ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q)).sort((a, b) => falta(b) - falta(a));

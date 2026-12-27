@@ -80,4 +80,4 @@ footer h2{letter-spacing:-.02em}
 @media(max-width:374px){header .logo{font-size:17px;padding:13px 0}}
 /* ---------- panel: precios ---------- */
 .gana,.pierde{font-weight:600}.gana{color:#1b7a45!important}.pierde{color:#a80030!important}.modos [aria-pressed=true]{background:var(--mora);color:#fff}
-.prod .foto[data-corta]:not(.viva)>*{visibility:hidden}/* la foto sin recortar no se asoma mientras se arma el frasco */
+.prod-p .consulta{white-space:normal;line-height:1.2;min-width:0}
