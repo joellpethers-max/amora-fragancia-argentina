@@ -1,5 +1,6 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
-import { cotizar, cotizables } from './cotizar.js';
+import { cotizar, coma, alla } from './cotizar.js';
+import { costo, dudoso, redondo } from './cambio.js';
 import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
 let segListo = false; const intentados = new Set();
@@ -69,22 +70,22 @@ async function verComprobante(id) {
 
 // ---------- perfumes: vienen solos de la tienda de Paraguay; acá se les pone el precio ----------
 let costos = {}, cortarCostos = null;
-const ganancia = p => costos[p.id] && p.precio ? p.precio - costos[p.id] : null, falta = p => p.enOrigen && !p.precio;
+const cuesta = p => p.fijo ? costos[p.id] || 0 : p.precio ? costo(p.precioPY, E.t.auto) : 0, ganancia = p => cuesta(p) && p.precio ? p.precio - cuesta(p) : null, falta = p => p.enOrigen && !p.precio;
 const dice = g => g < 0 ? `Perdés ${gs(-g)}` : `Ganás ${gs(g)}`;
-const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en la tienda de Paraguay y aparecen acá solos. Vos les ponés el precio en pesos. Sin precio se ven con “Consultar precio” y te escriben por WhatsApp. Para esconder uno, sacale “A la venta”. <a href="https://joellpethers-max.github.io/pagina-de-ventas-amora-fragancia/" target="_blank" rel="noopener">Agregar o editar perfumes en la tienda de Paraguay</a></p>
+const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en la tienda de Paraguay y aparecen acá solos. El precio también: se pasa a pesos con tu ganancia. Si escribís uno a mano, queda ese; si lo borrás, vuelve al automático. Sin precio se ven con “Consultar precio” y te escriben por WhatsApp. Para esconder uno, sacale “A la venta”. <a href="https://joellpethers-max.github.io/pagina-de-ventas-amora-fragancia/" target="_blank" rel="noopener">Agregar o editar perfumes en la tienda de Paraguay</a></p>
   <div class="barra"><select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
 function pintarLista() {
   const q = filtro.q.toLowerCase(), n = E.t.productos.filter(falta).length, ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q)).sort((a, b) => falta(b) - falta(a));
-  $('#avisos').innerHTML = n ? `<div><p><b>${n === 1 ? '1 perfume espera tu precio' : n + ' perfumes esperan tu precio'}.</b> ${n === 1 ? 'Está' : 'Están'} al principio de la lista.</p></div>` : '';
-  if (cotizables().length) { $('#avisos').insertAdjacentHTML('afterbegin', '<div><p><b>Precios de Paraguay en pesos.</b> Los calcula con la cotización de Maxicambios más tu ganancia.</p><button class="btn chico" type="button" data-cotizar>Pasar precios a pesos</button></div>'); $('[data-cotizar]').onclick = () => cotizar({ costos, alTerminar: () => { if (!panel.hidden && tab === 'productos') cuerpo(); } }); }
-  $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? '' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
+  $('#avisos').innerHTML = n ? `<div><p><b>${n === 1 ? '1 perfume espera precio' : n + ' perfumes esperan precio'}.</b> ${n === 1 ? 'Está' : 'Están'} al principio de la lista. Ponéselo en Paraguay y aparece acá.</p></div>` : '';
+  $('#avisos').insertAdjacentHTML('afterbegin', `<div><p><b>Los precios se cargan solos.</b> Salen de los de Paraguay: ${coma(E.t.auto.gs)} guaraníes por peso y ${E.t.auto.pct}% de ganancia.</p><button class="btn chico" type="button" data-cotizar>Cotización y ganancia</button></div>`); $('[data-cotizar]').onclick = cotizar;
+  $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? p.precioPY ? p.fijo ? ', precio a mano' : ', precio automático' : '' : dudoso(alla(p)) ? ', revisá el precio en Paraguay, es muy bajo' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en pesos" aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.oculto || !p.enOrigen ? '' : 'checked'} ${p.enOrigen ? '' : 'disabled'}>A la venta</label><button class="btn chico claro" type="button" data-calc="${esc(p.id)}">Calcular</button></div>`; }).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
 }
 // Costo más lo que se quiere ganar = precio. El costo queda en un lugar que solo lee el administrador.
 function fPrecio(id) {
   const p = buscar(E.t, id), d = ventana(`<h2>Precio de ${esc(p.nombre)}</h2><form class="campos">
-  <label for="g-cos"><span>¿Cuánto te cuesta?</span><input id="g-cos" inputmode="numeric" placeholder="En pesos" value="${costos[id] || ''}"></label>
+  <label for="g-cos"><span>¿Cuánto te cuesta?</span><input id="g-cos" inputmode="numeric" placeholder="En pesos" value="${cuesta(p) || ''}"></label>
   <label for="g-gan"><span>¿Cuánto querés ganar?</span><input id="g-gan" inputmode="numeric" value="${ganancia(p) > 0 ? ganancia(p) : ''}"></label>
   <div class="todo fila modos" role="group" aria-label="La ganancia es"><button class="btn chico claro" type="button" data-en="$" aria-pressed="true">En pesos</button><button class="btn chico claro" type="button" data-en="%" aria-pressed="false">En porcentaje</button></div>
   <label class="todo" for="g-pre"><span>Precio de venta</span><input id="g-pre" inputmode="numeric" value="${p.precio || ''}"></label><p class="nota todo" id="g-res" role="status"></p>
@@ -92,11 +93,11 @@ function fPrecio(id) {
   <p class="error todo" role="alert"></p><button class="btn todo" type="submit">Guardar</button><p class="nota todo">El costo y la ganancia los ves solo vos.</p></form>`);
   let en = '$'; const n = i => entero($('#' + i, d).value), res = () => { const c = n('g-cos'), v = n('g-pre'); $('#g-res', d).textContent = c && v ? `${dice(v - c)} por cada uno${v >= c ? `, un ${Math.round((v - c) / c * 100)}% sobre lo que te cuesta` : ''}.` : ''; };
   const verOferta = () => { $('.error', d).textContent = ''; const q = { precio: n('g-pre'), precioAntes: n('g-ant') }; $('#g-ant-n', d).textContent = !q.precioAntes ? 'Usalo en Black Friday u otra promoción: se muestra tachado al lado del precio de venta. Vacío, se ve solo el precio normal.' : enOferta(q) ? `Se va a ver: antes ${gs(q.precioAntes)}, ahora ${gs(q.precio)}, ${baja(q)}% menos.` : 'El precio de antes tiene que ser mayor que el de venta.'; }; $('#g-ant', d).oninput = verOferta;
-  const calcular = () => { const c = n('g-cos'), g = n('g-gan'); if (c && g) $('#g-pre', d).value = Math.ceil((en === '%' ? Math.round(c * (100 + g) / 100) : c + g) / 100) * 100; res(); verOferta(); };
+  const calcular = () => { const c = n('g-cos'), g = n('g-gan'); if (c && g) $('#g-pre', d).value = redondo(en === '%' ? Math.round(c * (100 + g) / 100) : c + g); res(); verOferta(); };
   $('#g-cos', d).oninput = $('#g-gan', d).oninput = calcular; $('#g-pre', d).oninput = () => { res(); verOferta(); }; res(); verOferta();
   $$('[data-en]', d).forEach(b => { b.onclick = () => { en = b.dataset.en; $$('[data-en]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); calcular(); }; });
   $('form', d).onsubmit = async e => { e.preventDefault(); if (!n('g-pre')) { $('.error', d).textContent = 'Escribí el precio.'; return; } if (n('g-ant') && n('g-ant') <= n('g-pre')) { $('.error', d).textContent = 'El precio de antes tiene que ser mayor que el de venta. Si no hay oferta, dejalo vacío.'; return; } const bt = $('[type=submit]', d), c = n('g-cos'), v = n('g-pre'), an = n('g-ant'); bt.disabled = true;
-    try { if (c !== (costos[id] || 0)) await E.motor.guardarCosto(id, c); if (await guardar(t => { const y = buscar(t, id); if (y) { y.precio = v; y.precioAntes = an; } })) d.close(); } catch (x) { console.error(x); $('.error', d).textContent = 'No se pudo guardar. Revisá la conexión.'; } bt.disabled = false; };
+    try { if (c !== (costos[id] || 0)) await E.motor.guardarCosto(id, c); if (await guardar(t => { const y = buscar(t, id); if (y) { y.precio = v; y.precioAntes = an; if (v !== p.precio || an !== (p.precioAntes || 0)) y.fijo = true; } })) d.close(); } catch (x) { console.error(x); $('.error', d).textContent = 'No se pudo guardar. Revisá la conexión.'; } bt.disabled = false; };
 }
 
 // ---------- packs ----------
@@ -164,7 +165,7 @@ panel.addEventListener('input', e => { if (e.target.id === 'f-q') { filtro.q = e
 panel.addEventListener('change', async e => {
   const x = e.target, d = x.dataset;
   if (x.id === 'f-sec') { filtro.sec = x.value; pintarLista(); }
-  else if (d.precio) guardar(t => { const p = buscar(t, d.precio); if (p) p.precio = entero(x.value); });
+  else if (d.precio) guardar(t => { const p = buscar(t, d.precio); if (p) { p.precio = entero(x.value); p.fijo = p.precio > 0; } });
   else if (d.disp) guardar(t => { const p = buscar(t, d.disp); if (p) p.oculto = !x.checked; });
   else if (d.pact) guardar(t => { const k = t.packs.find(y => y.id === d.pact); if (k) k.activo = x.checked; });
   else if (d.estado) try { const v = await E.motor.estadoPedido(pedidos.find(p => p.id === d.estado), x.value); aviso(v ? 'Estado actualizado: el cliente ya lo ve' : 'Estado actualizado, pero el seguimiento no está activo'); } catch { aviso('No se pudo cambiar el estado.'); }

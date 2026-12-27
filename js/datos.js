@@ -2,23 +2,24 @@
 import { CONFIG } from './config.js';
 import { TIENDA_VACIA, nuevoId } from './util.js';
 import { EJEMPLO } from './ejemplo.js';
+import { AUTO, automatico } from './cambio.js';
 
 // Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
 const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
 
 // La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
-// y lo propio de acá: precio en pesos y si está a la venta, packs, cuentas y envíos.
-const unir = (base, ar) => { const p = ar?.precios || {}; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}; return { ...x, precio: m.precio || 0, precioAntes: m.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
+// y lo propio de acá: si está a la venta, el precio cuando se pone a mano (fijo; si no, sale solo del de Paraguay), packs, cuentas y envíos.
+const unir = (base, ar) => { const p = ar?.precios || {}, auto = ar?.auto || AUTO; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, fijo = m.precio > 0, a = fijo ? m : automatico(x, auto); return { ...x, fijo, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
 const propio = (t, ar) => {
   const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
-  for (const p of t.productos) if (p.precio || p.oculto) precios[p.id] = { precio: p.precio || 0, oculto: !!p.oculto, ...(p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
-  return { precios, packs: t.packs, perso: t.perso, ajustes: t.ajustes };
+  for (const p of t.productos) if (p.fijo || p.oculto) precios[p.id] = { precio: p.fijo ? p.precio || 0 : 0, oculto: !!p.oculto, ...(p.fijo && p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
+  return { precios, auto: t.auto, packs: t.packs, perso: t.perso, ajustes: t.ajustes };
 };
 const completar = t => {
   const v = TIENDA_VACIA();
   const ajustes = { ...v.ajustes, ...t?.ajustes };
   ajustes.whatsapp ||= v.ajustes.whatsapp; // sin número no llegarían los pedidos
-  return { ...v, packs: t?.packs || [], perso: { ...v.perso, ...t?.perso }, ajustes };
+  return { ...v, auto: t?.auto || AUTO, packs: t?.packs || [], perso: { ...v.perso, ...t?.perso }, ajustes };
 };
 
 function motorDemo() {
@@ -39,7 +40,6 @@ function motorDemo() {
     async cambiar(fn) { const c = structuredClone(t); fn(c); const ar = propio(c, leer('tienda', null) || inicial); poner('tienda', ar); t = unir(base, ar); alTienda(t); },
     verCostos(f) { alCosto = f; f(leer('costos', {})); return () => { alCosto = null; }; },
     async guardarCosto(id, n) { const c = { ...leer('costos', {}), [id]: n }; poner('costos', c); alCosto?.(c); },
-    async guardarCostos(m) { const c = { ...leer('costos', {}), ...m }; poner('costos', c); alCosto?.(c); },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? leer('sil.' + id, null); },
     async foto(id) { return (await leerFoto(id))?.data ?? leer('foto.' + id, null); },
     async crearPedido(p, comp) {
@@ -94,7 +94,6 @@ async function motorFirebase() {
     cambiar: fn => F.runTransaction(db, async tx => { const [b, a] = [(await tx.get(origen)).data(), (await tx.get(ref)).data()]; if (!b) throw new Error('No se pudieron leer los perfumes.'); const t = unir(b, a); fn(t); tx.set(ref, JSON.parse(JSON.stringify(propio(t, a)))); }),
     verCostos: (f, fE) => F.onSnapshot(costos, s => f(s.data() || {}), fE),
     guardarCosto: (id, n) => F.setDoc(costos, { [id]: n }, { merge: true }),
-    guardarCostos: m => F.setDoc(costos, m, { merge: true }),
     async foto(id) { return (await leerFoto(id))?.data ?? null; },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     crearPedido(p, comp) {

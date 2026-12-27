@@ -1,39 +1,32 @@
-// Pasa los precios de Paraguay a pesos argentinos: guaraníes / cotización + ganancia. Se ve todo antes de guardar.
+// Cotización y ganancia de los precios automáticos. Se ve cómo quedan antes de guardar.
 import { E } from './app.js';
 import { $, $$, esc, gs, entero, ventana, aviso } from './util.js';
-// Compra del peso argentino en Maxicambios (lo que te dan en guaraníes por cada peso). La página de ellos no deja leerla desde acá: se escribe a mano.
-const INICIAL = { gs: 3, dia: '24/12/2026' }, DUDOSO = 100000;
+import { automatico, dudoso, DIA, AUTO } from './cambio.js';
 const decimal = s => { const x = String(s ?? '').trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(x) ? +x : 0; };
 const enGs = n => 'Gs. ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-export const aPesos = (guaranies, cotiz) => Math.round(guaranies / cotiz);
-export const conGanancia = (costo, pct) => Math.ceil(Math.round(costo * (100 + pct) / 100) / 100) * 100; // hacia arriba, a la centena
-export const cotizables = () => E.t.productos.filter(p => p.enOrigen && p.precioPY > 0);
-const dudoso = p => p.seccion === 'originales' && p.precioPY < DUDOSO;
+export const coma = n => String(n).replace('.', ',');
+export const alla = p => ({ seccion: p.seccion, precio: p.precioPY, precioAntes: p.antesPY }); // el perfume con sus precios de Paraguay
 
-export function cotizar({ costos, alTerminar }) {
-  const ps = cotizables(), sin = E.t.productos.filter(p => p.enOrigen && !p.precioPY).length, antes = costos._gs;
-  const d = ventana(`<h2>Pasar precios a pesos</h2><p class="nota">Toma el precio de cada perfume en la tienda de Paraguay, lo pasa a pesos y le suma tu ganancia. Nada cambia hasta que toques el botón de abajo.</p>
-    <div class="campos"><label for="z-gs"><span>Guaraníes por cada peso</span><input id="z-gs" inputmode="decimal" value="${String(antes || INICIAL.gs).replace('.', ',')}"></label>
-    <label for="z-pct"><span>Tu ganancia, en %</span><input id="z-pct" inputmode="numeric" value="${costos._pct ?? 10}"></label></div>
-    <p class="nota">Usá el valor de <b>compra</b> del peso argentino en <a href="https://www.maxicambios.com.py/" target="_blank" rel="noopener">Maxicambios</a>: es lo que te dan al cambiar los pesos que cobrás. ${antes ? 'Aparece la última que usaste.' : `Aparece la del ${INICIAL.dia}.`} Fijate si cambió.</p>
-    <div class="cotiza">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}" ${dudoso(p) ? '' : 'checked'}><span><b>${esc(p.nombre)}</b><small>${enGs(p.precioPY)} en Paraguay${p.precio ? `, acá hoy ${gs(p.precio)}` : ''}</small>${dudoso(p) ? '<small class="pierde">Es muy bajo: revisá el precio en Paraguay</small>' : ''}</span><output></output></label>`).join('')}</div>
-    ${sin ? `<p class="nota">${sin === 1 ? 'Hay 1 perfume que no tiene' : `Hay ${sin} perfumes que no tienen`} precio en Paraguay. Cuando se lo pongas allá, volvé a tocar “Pasar precios a pesos”.</p>` : ''}
-    <div class="pegado"><p class="error" role="alert"></p><button class="btn" type="button" data-ok></button></div>`);
-  const cajas = $$('.cotiza input', d), bt = $('[data-ok]', d), err = $('.error', d), val = () => ({ c: decimal($('#z-gs', d).value), g: entero($('#z-pct', d).value) });
-  const cuenta = p => { const { c, g } = val(), costo = aPesos(p.precioPY, c), precio = conGanancia(costo, g); return { id: p.id, costo, precio, antes: p.antesPY > p.precioPY ? conGanancia(aPesos(p.antesPY, c), g) : 0 }; };
+export function cotizar() {
+  const a = E.t.auto, ps = E.t.productos.filter(p => p.enOrigen && p.precioPY > 0), fijos = ps.filter(p => p.fijo), resto = ps.filter(p => !p.fijo);
+  const fila = p => `<label>${p.fijo ? `<input type="checkbox" value="${esc(p.id)}">` : ''}<span><b>${esc(p.nombre)}</b><small>${enGs(p.precioPY)} en Paraguay${p.fijo ? `, a mano ${gs(p.precio)}` : ''}</small>${dudoso(alla(p)) ? '<small class="pierde">Es muy bajo: corregilo en Paraguay y se publica solo</small>' : ''}</span><output data-de="${esc(p.id)}"></output></label>`;
+  const d = ventana(`<h2>Cotización y ganancia</h2><p class="nota">Cada precio que cargás en Paraguay aparece acá solo, en pesos, con tu ganancia y terminado en 999.</p>
+    <div class="campos"><label for="z-gs"><span>Guaraníes por cada peso</span><input id="z-gs" inputmode="decimal" value="${coma(a.gs)}"></label>
+    <label for="z-pct"><span>Tu ganancia, en %</span><input id="z-pct" inputmode="numeric" value="${a.pct}"></label></div>
+    <p class="nota">Usá el valor de <b>compra</b> del peso argentino en <a href="https://www.maxicambios.com.py/" target="_blank" rel="noopener">Maxicambios</a>: es lo que te dan al cambiar los pesos que cobrás.${a.gs === AUTO.gs ? ` El 3 es del ${DIA}.` : ''}</p>
+    ${fijos.length ? `<h3>Con precio puesto a mano</h3><p class="nota">No cambian solos. Tildá los que quieras pasar a automático.</p><div class="cotiza">${fijos.map(fila).join('')}</div>` : ''}
+    ${resto.length ? `<h3>Automáticos</h3><div class="cotiza">${resto.map(fila).join('')}</div>` : ''}
+    <div class="pegado"><p class="error" role="alert"></p><button class="btn" type="button" data-ok>Guardar</button></div>`);
+  const cajas = $$('.cotiza input', d), bt = $('[data-ok]', d), err = $('.error', d), val = () => ({ gs: decimal($('#z-gs', d).value), pct: entero($('#z-pct', d).value) });
   const ver = () => {
-    const { c, g } = val(), bien = c >= 0.5 && c <= 50 && g <= 300, n = cajas.filter(x => x.checked).length;
-    err.textContent = bien ? '' : c >= 0.5 && c <= 50 ? 'La ganancia parece demasiado alta.' : 'Escribí la cotización como en Maxicambios. Por ejemplo, 3,00.';
-    ps.forEach((p, i) => { $$('.cotiza output', d)[i].textContent = bien ? gs(cuenta(p).precio) : ''; });
-    bt.disabled = !bien || !n; bt.textContent = n === 1 ? 'Guardar 1 precio' : `Guardar ${n} precios`;
+    const v = val(), okGs = v.gs >= 0.5 && v.gs <= 50, bien = okGs && v.pct <= 300;
+    err.textContent = bien ? '' : okGs ? 'La ganancia parece demasiado alta.' : 'Escribí la cotización como en Maxicambios. Por ejemplo, 3,00.'; bt.disabled = !bien;
+    $$('[data-de]', d).forEach(o => { const n = bien ? automatico(alla(ps.find(p => p.id === o.dataset.de)), v).precio : 0; o.textContent = n ? gs(n) : ''; });
   };
-  $('#z-gs', d).oninput = $('#z-pct', d).oninput = ver; cajas.forEach(x => { x.onchange = ver; }); ver();
+  $('#z-gs', d).oninput = $('#z-pct', d).oninput = ver; ver();
   bt.onclick = async () => {
-    const van = ps.filter(p => cajas.some(x => x.checked && x.value === p.id)).map(cuenta), { c, g } = val(); bt.disabled = true; bt.textContent = 'Guardando';
-    try {
-      await E.motor.guardarCostos({ ...Object.fromEntries(van.map(v => [v.id, v.costo])), _gs: c, _pct: g });
-      await E.motor.cambiar(t => { for (const v of van) { const p = t.productos.find(p => p.id === v.id); if (p) { p.precio = v.precio; p.precioAntes = v.antes; } } });
-      d.close(); aviso(van.length === 1 ? '1 precio guardado. Ya se ve en la tienda.' : `${van.length} precios guardados. Ya se ven en la tienda.`); alTerminar();
-    } catch (e) { console.error(e); ver(); err.textContent = 'No se pudo guardar. Revisá la conexión y probá de nuevo.'; }
+    const ids = cajas.filter(x => x.checked).map(x => x.value), v = val(); bt.disabled = true;
+    try { await E.motor.cambiar(t => { t.auto = v; for (const p of t.productos) if (ids.includes(p.id)) p.fijo = false; }); d.close(); aviso('Guardado. Los precios ya se ven en la tienda.'); }
+    catch (e) { console.error(e); ver(); err.textContent = 'No se pudo guardar. Revisá la conexión y probá de nuevo.'; }
   };
 }
