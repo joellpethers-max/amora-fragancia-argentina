@@ -3,7 +3,7 @@
 Tienda argentina de Amora Fragancia: página estática (sin compilar) con su propio panel, precios en pesos, cuentas, WhatsApp y pedidos.
 
 - **Perfumes:** se cargan una sola vez, en la tienda de Paraguay (`publico/tienda` en Firebase). Acá solo se leen: nombre, fotos, notas y sección aparecen solos.
-- **Precios:** salen solos de los de Paraguay (`js/cambio.js`): guaraníes / cotización de compra de Maxicambios + ganancia, terminados en 999. La cotización y el porcentaje se cambian en el panel (`js/cotizar.js`). Un precio puesto a mano queda fijo; si se borra, vuelve al automático. Un original de menos de Gs. 100.000 no se publica solo. Sin precio se ve "Consultar precio"; para esconderlo hay que sacarle "A la venta". Precios, packs, cuentas y envíos se guardan en `publico/argentina`; el costo de cada perfume, en `ar_privado/costos`, que solo lee el administrador.
+- **Precios:** salen solos de los de Paraguay (`js/cambio.js`): guaraníes / cotización de compra de Maxicambios + ganancia, terminados en 9.999 (en 999 los de menos de $ 30.000). La cotización y el porcentaje se cambian en el panel (`js/cotizar.js`). Un precio puesto a mano queda fijo; si se borra, vuelve al automático. Un original de menos de Gs. 100.000 no se publica solo. Sin precio se ve "Consultar precio"; para esconderlo hay que sacarle "A la venta". Precios, packs, cuentas y envíos se guardan en `publico/argentina`; el costo de cada perfume, en `ar_privado/costos`, que solo lee el administrador.
 - **Pedidos:** `ar_pedidos`, `ar_comprobantes` y `ar_seguimiento`, separados de los de Paraguay. Los administradores de Paraguay no los pueden leer.
 - **Administrador:** está en `js/config.js` y en `firestore.rules` (`adminAR`). El que protege de verdad es el de las reglas.
 
@@ -15,3 +15,5 @@ En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas
 - `python3 -m http.server 8123`
 - `pruebas/node_modules/.bin/firebase emulators:start --project demo-amora --only auth,firestore` (necesita Java)
 - `node pruebas/reglas.mjs` prueba las reglas; `node pruebas/compra.mjs demo` y `node pruebas/compra.mjs fb` hacen una compra completa.
+- **Diseñadores** (`js/marcas.js`): cada perfume original va solo a su marca (campo Diseñador del panel de Paraguay, o su descripción). La lista `ORDEN` decide qué marcas van arriba. Las réplicas no llevan marca.
+- **Fotos rápidas** (`js/taller.js`, `js/obrero.js`, `js/silueta.js`): el recorte se hace en segundo plano y queda guardado en el equipo; la ficha abre con la foto liviana y pasa sola a la de alta definición.

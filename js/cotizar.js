@@ -10,7 +10,7 @@ export const alla = p => ({ seccion: p.seccion, precio: p.precioPY, precioAntes:
 export function cotizar() {
   const a = E.t.auto, ps = E.t.productos.filter(p => p.enOrigen && p.precioPY > 0), fijos = ps.filter(p => p.fijo), resto = ps.filter(p => !p.fijo);
   const fila = p => `<label>${p.fijo ? `<input type="checkbox" value="${esc(p.id)}">` : ''}<span><b>${esc(p.nombre)}</b><small>${enGs(p.precioPY)} en Paraguay${p.fijo ? `, a mano ${gs(p.precio)}` : ''}</small>${dudoso(alla(p)) ? '<small class="pierde">Es muy bajo: corregilo en Paraguay y se publica solo</small>' : ''}</span><output data-de="${esc(p.id)}"></output></label>`;
-  const d = ventana(`<h2>Cotización y ganancia</h2><p class="nota">Cada precio que cargás en Paraguay aparece acá solo, en pesos, con tu ganancia y terminado en 999.</p>
+  const d = ventana(`<h2>Cotización y ganancia</h2><p class="nota">Cada precio que cargás en Paraguay aparece acá solo, en pesos, con tu ganancia y un final casi redondo, como $ 99.999.</p>
     <div class="campos"><label for="z-gs"><span>Guaraníes por cada peso</span><input id="z-gs" inputmode="decimal" value="${coma(a.gs)}"></label>
     <label for="z-pct"><span>Tu ganancia, en %</span><input id="z-pct" inputmode="numeric" value="${a.pct}"></label></div>
     <p class="nota">Usá el valor de <b>compra</b> del peso argentino en <a href="https://www.maxicambios.com.py/" target="_blank" rel="noopener">Maxicambios</a>: es lo que te dan al cambiar los pesos que cobrás.${a.gs === AUTO.gs ? ` El 3 es del ${DIA}.` : ''}</p>
