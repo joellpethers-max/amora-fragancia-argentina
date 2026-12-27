@@ -17,3 +17,4 @@ En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas
 - `node pruebas/reglas.mjs` prueba las reglas; `node pruebas/compra.mjs demo` y `node pruebas/compra.mjs fb` hacen una compra completa.
 - **Diseñadores** (`js/marcas.js`): cada perfume original va solo a su marca (campo Diseñador del panel de Paraguay, o su descripción). La lista `ORDEN` decide qué marcas van arriba. Las réplicas no llevan marca.
 - **Fotos rápidas** (`js/taller.js`, `js/obrero.js`, `js/silueta.js`): el recorte se hace en segundo plano y queda guardado en el equipo; la ficha abre con la foto liviana y pasa sola a la de alta definición.
+- **Volver** (`js/volver.js`): cada ficha abierta es un paso del historial y cada pantalla recuerda la tarjeta donde quedó la persona.
