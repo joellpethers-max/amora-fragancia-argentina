@@ -8,9 +8,9 @@ import { automatico, conDia, traerDia } from './cambio.js';
 const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
 
 // La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
-// y lo propio de acá: si está a la venta, el precio cuando se pone a mano (fijo; si no, sale solo del de Paraguay), packs, cuentas y envíos.
-// Los guardados sin la marca “fijo” son de antes de los precios automáticos: pasan solos, salvo que el automático no tenga con qué calcularlos.
-const unir = (base, ar) => { const p = ar?.precios || {}, auto = conDia(ar?.auto); return { ...completar(ar), notas: base?.notas || {}, productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, au = automatico(x, auto), fijo = m.precio > 0 && (!!m.fijo || !au.precio), a = fijo ? m : au; return { ...x, fijo, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
+// y lo propio de acá: si está a la venta, el precio a mano (fijo) de los que no se pueden calcular, packs, cuentas y envíos.
+// El automático manda siempre. El puesto a mano vale solo mientras en Paraguay falte el precio o sea sospechoso: al corregirlo allá, pasa solo.
+const unir = (base, ar) => { const p = ar?.precios || {}, auto = conDia(ar?.auto); return { ...completar(ar), notas: base?.notas || {}, productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, au = automatico(x, auto), fijo = m.precio > 0 && !au.precio, a = fijo ? m : au; return { ...x, fijo, solo: au.precio > 0, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
 const propio = (t, ar) => {
   const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
   for (const p of t.productos) if (p.fijo || p.oculto) precios[p.id] = { precio: p.fijo ? p.precio || 0 : 0, oculto: !!p.oculto, ...(p.fijo && { fijo: true }), ...(p.fijo && p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];

@@ -15,5 +15,6 @@ export function EJEMPLO() {
   }
   Object.assign(t.ajustes, { cuentas: [{ banco: 'Banco de ejemplo', titular: 'Titular de ejemplo', numero: '0000000000000000000000', documento: '00.000.000', alias: 'alias.de.ejemplo' }], transportadoras: ['Transportadora de ejemplo'] });
   const precios = Object.fromEntries(t.productos.map(p => [p.id, { precio: p.precio, fijo: true }]));
+  for (const p of t.productos) p.precio = p.precioAntes = 0; // acá todavía sin precio de Paraguay: valen los de arriba
   return [{ productos: t.productos }, { precios, packs: t.packs, perso: t.perso, ajustes: t.ajustes }]; // lo que viene de Paraguay y lo propio
 }
