@@ -42,6 +42,11 @@ export const comprable = p => visible(p) && p.precio > 0; // sin precio se ve, p
 export const precioDe = p => p.precio > 0 ? gs(p.precio) : 'Consultar precio';
 export const accion = (p, texto) => p.precio > 0 ? texto : 'Consultar';
 export const buscar = (t, id) => t.productos.find(p => p.id === id);
+// Oferta opcional: solo si el precio de antes es mayor que el de ahora.
+export const enOferta = p => p.precio > 0 && p.precioAntes > p.precio;
+export const baja = p => Math.floor((p.precioAntes - p.precio) * 100 / p.precioAntes);
+export const verPrecio = p => enOferta(p) ? `<s class="era"><span class="sr">Antes </span>${gs(p.precioAntes)}</s> <span class="hoy"><span class="sr">Ahora </span>${gs(p.precio)}</span>` : precioDe(p);
+export const cinta = p => enOferta(p) && baja(p) ? `<span class="cinta">-${baja(p)}%</span>` : '';
 export const suma = ps => ps.reduce((a, p) => a + p.precio, 0);
 export const conDescuento = (total, d, paso = 100) => Math.floor(total * (100 - d) / 100 / paso) * paso;
 

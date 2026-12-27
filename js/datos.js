@@ -8,10 +8,10 @@ const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.
 
 // La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
 // y lo propio de acá: precio en pesos y si está a la venta, packs, cuentas y envíos.
-const unir = (base, ar) => { const p = ar?.precios || {}; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}; return { ...x, precio: m.precio || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
+const unir = (base, ar) => { const p = ar?.precios || {}; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}; return { ...x, precio: m.precio || 0, precioAntes: m.antes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
 const propio = (t, ar) => {
   const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
-  for (const p of t.productos) if (p.precio || p.oculto) precios[p.id] = { precio: p.precio || 0, oculto: !!p.oculto }; else delete precios[p.id];
+  for (const p of t.productos) if (p.precio || p.oculto) precios[p.id] = { precio: p.precio || 0, oculto: !!p.oculto, ...(p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
   return { precios, packs: t.packs, perso: t.perso, ajustes: t.ajustes };
 };
 const completar = t => {

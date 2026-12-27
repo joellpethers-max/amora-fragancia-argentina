@@ -1,5 +1,5 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
-import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
+import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
 let segListo = false; const intentados = new Set();
 // Los pedidos que entraron sin seguimiento (antes de publicar las reglas) lo reciben al abrir el panel.
@@ -75,7 +75,7 @@ const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en 
 function pintarLista() {
   const q = filtro.q.toLowerCase(), n = E.t.productos.filter(falta).length, ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q)).sort((a, b) => falta(b) - falta(a));
   $('#avisos').innerHTML = n ? `<div><p><b>${n === 1 ? '1 perfume espera tu precio' : n + ' perfumes esperan tu precio'}.</b> ${n === 1 ? 'Está' : 'Están'} al principio de la lista.</p></div>` : '';
-  $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? '' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
+  $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? '' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en pesos" aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.oculto || !p.enOrigen ? '' : 'checked'} ${p.enOrigen ? '' : 'disabled'}>A la venta</label><button class="btn chico claro" type="button" data-calc="${esc(p.id)}">Calcular</button></div>`; }).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
 }
@@ -86,13 +86,15 @@ function fPrecio(id) {
   <label for="g-gan"><span>¿Cuánto querés ganar?</span><input id="g-gan" inputmode="numeric" value="${ganancia(p) > 0 ? ganancia(p) : ''}"></label>
   <div class="todo fila modos" role="group" aria-label="La ganancia es"><button class="btn chico claro" type="button" data-en="$" aria-pressed="true">En pesos</button><button class="btn chico claro" type="button" data-en="%" aria-pressed="false">En porcentaje</button></div>
   <label class="todo" for="g-pre"><span>Precio de venta</span><input id="g-pre" inputmode="numeric" value="${p.precio || ''}"></label><p class="nota todo" id="g-res" role="status"></p>
+  <label class="todo" for="g-ant"><span>Precio de antes <small>(opcional, para ofertas)</small></span><input id="g-ant" inputmode="numeric" value="${p.precioAntes || ''}" aria-describedby="g-ant-n"></label><p class="nota todo" id="g-ant-n" role="status"></p>
   <p class="error todo" role="alert"></p><button class="btn todo" type="submit">Guardar</button><p class="nota todo">El costo y la ganancia los ves solo vos.</p></form>`);
   let en = '$'; const n = i => entero($('#' + i, d).value), res = () => { const c = n('g-cos'), v = n('g-pre'); $('#g-res', d).textContent = c && v ? `${dice(v - c)} por cada uno${v >= c ? `, un ${Math.round((v - c) / c * 100)}% sobre lo que te cuesta` : ''}.` : ''; };
-  const calcular = () => { const c = n('g-cos'), g = n('g-gan'); if (c && g) $('#g-pre', d).value = Math.ceil((en === '%' ? Math.round(c * (100 + g) / 100) : c + g) / 100) * 100; res(); };
-  $('#g-cos', d).oninput = $('#g-gan', d).oninput = calcular; $('#g-pre', d).oninput = res; res();
+  const verOferta = () => { $('.error', d).textContent = ''; const q = { precio: n('g-pre'), precioAntes: n('g-ant') }; $('#g-ant-n', d).textContent = !q.precioAntes ? 'Usalo en Black Friday u otra promoción: se muestra tachado al lado del precio de venta. Vacío, se ve solo el precio normal.' : enOferta(q) ? `Se va a ver: antes ${gs(q.precioAntes)}, ahora ${gs(q.precio)}, ${baja(q)}% menos.` : 'El precio de antes tiene que ser mayor que el de venta.'; }; $('#g-ant', d).oninput = verOferta;
+  const calcular = () => { const c = n('g-cos'), g = n('g-gan'); if (c && g) $('#g-pre', d).value = Math.ceil((en === '%' ? Math.round(c * (100 + g) / 100) : c + g) / 100) * 100; res(); verOferta(); };
+  $('#g-cos', d).oninput = $('#g-gan', d).oninput = calcular; $('#g-pre', d).oninput = () => { res(); verOferta(); }; res(); verOferta();
   $$('[data-en]', d).forEach(b => { b.onclick = () => { en = b.dataset.en; $$('[data-en]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); calcular(); }; });
-  $('form', d).onsubmit = async e => { e.preventDefault(); if (!n('g-pre')) { $('.error', d).textContent = 'Escribí el precio.'; return; } const bt = $('[type=submit]', d), c = n('g-cos'), v = n('g-pre'); bt.disabled = true;
-    try { if (c !== (costos[id] || 0)) await E.motor.guardarCosto(id, c); if (await guardar(t => { const y = buscar(t, id); if (y) y.precio = v; })) d.close(); } catch (x) { console.error(x); $('.error', d).textContent = 'No se pudo guardar. Revisá la conexión.'; } bt.disabled = false; };
+  $('form', d).onsubmit = async e => { e.preventDefault(); if (!n('g-pre')) { $('.error', d).textContent = 'Escribí el precio.'; return; } if (n('g-ant') && n('g-ant') <= n('g-pre')) { $('.error', d).textContent = 'El precio de antes tiene que ser mayor que el de venta. Si no hay oferta, dejalo vacío.'; return; } const bt = $('[type=submit]', d), c = n('g-cos'), v = n('g-pre'), an = n('g-ant'); bt.disabled = true;
+    try { if (c !== (costos[id] || 0)) await E.motor.guardarCosto(id, c); if (await guardar(t => { const y = buscar(t, id); if (y) { y.precio = v; y.precioAntes = an; } })) d.close(); } catch (x) { console.error(x); $('.error', d).textContent = 'No se pudo guardar. Revisá la conexión.'; } bt.disabled = false; };
 }
 
 // ---------- packs ----------
