@@ -1,5 +1,5 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
-import { cotizar, coma, alla } from './cotizar.js';
+import { cotizar, coma, alla, estadoDia } from './cotizar.js';
 import { costo, dudoso, redondo } from './cambio.js';
 import { porPrestigio } from './marcas.js';
 import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
@@ -78,7 +78,7 @@ const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en 
 function pintarLista() {
   const q = filtro.q.toLowerCase(), n = E.t.productos.filter(falta).length, ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && (p.nombre + ' ' + p.marca).toLowerCase().includes(q)).sort((a, b) => falta(b) - falta(a) || porPrestigio(a.marca, b.marca) || a.nombre.localeCompare(b.nombre, 'es'));
   $('#avisos').innerHTML = n ? `<div><p><b>${n === 1 ? '1 perfume espera precio' : n + ' perfumes esperan precio'}.</b> ${n === 1 ? 'Está' : 'Están'} al principio de la lista. Ponéselo en Paraguay y aparece acá.</p></div>` : '';
-  $('#avisos').insertAdjacentHTML('afterbegin', `<div><p><b>Los precios se cargan solos.</b> Salen de los de Paraguay: ${coma(E.t.auto.gs)} guaraníes por peso y ${E.t.auto.pct}% de ganancia.</p><button class="btn chico" type="button" data-cotizar>Cotización y ganancia</button></div>`); $('[data-cotizar]').onclick = cotizar;
+  $('#avisos').insertAdjacentHTML('afterbegin', `<div><p><b>Los precios se cargan solos.</b> Salen de los de Paraguay: ${coma(E.t.auto.gs)} guaraníes por peso y ${E.t.auto.pct}% de ganancia. ${estadoDia()}</p><button class="btn chico" type="button" data-cotizar>Cotización y ganancia</button></div>`); $('[data-cotizar]').onclick = cotizar;
   $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(p.marca || nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? p.precioPY ? p.fijo ? ', precio a mano' : ', precio automático' : '' : dudoso(alla(p)) ? ', revisá el precio en Paraguay, es muy bajo' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en pesos" aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.oculto || !p.enOrigen ? '' : 'checked'} ${p.enOrigen ? '' : 'disabled'}>A la venta</label><button class="btn chico claro" type="button" data-calc="${esc(p.id)}">Calcular</button></div>`; }).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));

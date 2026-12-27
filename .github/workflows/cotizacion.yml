@@ -1,0 +1,26 @@
+name: Cotización del peso
+on:
+  schedule: # 9:23 y 14:23 en Paraguay y Argentina
+    - cron: '23 12 * * *'
+    - cron: '23 17 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/cotizacion.yml', 'herramientas/cotizacion.mjs']
+permissions:
+  contents: write
+concurrency: cotizacion
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node herramientas/cotizacion.mjs
+      - run: |
+          git add cotizacion.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cotización del día"
+          git pull --rebase origin main
+          git push origin HEAD:main

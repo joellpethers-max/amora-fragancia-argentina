@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { TIENDA_VACIA, nuevoId } from './util.js';
 import { EJEMPLO } from './ejemplo.js';
-import { AUTO, automatico } from './cambio.js';
+import { automatico, conDia, traerDia } from './cambio.js';
 
 // Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
 const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
@@ -10,7 +10,7 @@ const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.
 // La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
 // y lo propio de acá: si está a la venta, el precio cuando se pone a mano (fijo; si no, sale solo del de Paraguay), packs, cuentas y envíos.
 // Los guardados sin la marca “fijo” son de antes de los precios automáticos: pasan solos, salvo que el automático no tenga con qué calcularlos.
-const unir = (base, ar) => { const p = ar?.precios || {}, auto = ar?.auto || AUTO; return { ...completar(ar), notas: base?.notas || {}, productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, au = automatico(x, auto), fijo = m.precio > 0 && (!!m.fijo || !au.precio), a = fijo ? m : au; return { ...x, fijo, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
+const unir = (base, ar) => { const p = ar?.precios || {}, auto = conDia(ar?.auto); return { ...completar(ar), notas: base?.notas || {}, productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, au = automatico(x, auto), fijo = m.precio > 0 && (!!m.fijo || !au.precio), a = fijo ? m : au; return { ...x, fijo, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
 const propio = (t, ar) => {
   const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
   for (const p of t.productos) if (p.fijo || p.oculto) precios[p.id] = { precio: p.fijo ? p.precio || 0 : 0, oculto: !!p.oculto, ...(p.fijo && { fijo: true }), ...(p.fijo && p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
@@ -20,17 +20,17 @@ const completar = t => {
   const v = TIENDA_VACIA();
   const ajustes = { ...v.ajustes, ...t?.ajustes };
   ajustes.whatsapp ||= v.ajustes.whatsapp; // sin número no llegarían los pedidos
-  return { ...v, auto: t?.auto || AUTO, packs: t?.packs || [], perso: { ...v.perso, ...t?.perso }, ajustes };
+  return { ...v, auto: conDia(t?.auto), packs: t?.packs || [], perso: { ...v.perso, ...t?.perso }, ajustes };
 };
 
-function motorDemo() {
+async function motorDemo() {
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('amoraAR.' + k)) ?? d; } catch { return d; } };
   const poner = (k, v) => { try { localStorage.setItem('amoraAR.' + k, JSON.stringify(v)); } catch { throw new Error('El navegador no tiene más espacio para la demostración.'); } };
   // Las fotos HD no entran en localStorage: van a IndexedDB.
   const caja = new Promise((ok, mal) => { const r = indexedDB.open('amoraAR', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); caja.catch(() => {});
   const fotos = async (modo, fn) => { const tx = (await caja).transaction('fotos', modo), r = fn(tx.objectStore('fotos')); return new Promise((ok, mal) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => mal(new Error('El navegador no tiene más espacio para la demostración.')); }); };
   const leerFoto = id => fotos('readonly', s => s.get(id)).catch(() => null);
-  const [base, inicial] = EJEMPLO(); let t = unir(base, leer('tienda', null) || inicial), admin = false, alCosto;
+  const [base, inicial] = EJEMPLO(); await traerDia(); let t = unir(base, leer('tienda', null) || inicial), admin = false, alCosto;
   let alTienda, alAdmin, alPedidos;
   const oyentes = new Set(), cambiarSeg = (cod, fn, base) => { const t = leer('seg', {}); t[cod] ||= base; fn(t[cod]); poner('seg', t); oyentes.forEach(o => o.f(o.cod ? t[o.cod] || null : t)); };
   return {
@@ -79,7 +79,8 @@ async function motorFirebase() {
   return {
     demo: false,
     async iniciar(fT, fA, fE) {
-      let base, ar; const listo = () => { if (base && ar) fT(unir(base, ar)); };
+      let base, ar, sigue = false; const listo = () => { if (base && ar && sigue) fT(unir(base, ar)); }, seguir = () => { sigue = true; listo(); };
+      traerDia().then(seguir); setTimeout(() => { if (!sigue) seguir(); }, 2500); // si la cotización tarda, la tienda abre con la última guardada y después se acomoda
       F.onSnapshot(origen, s => { if (s.exists() || !s.metadata.fromCache) { base = s.data() || {}; listo(); } }, fE);
       F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { ar = s.data() || {}; listo(); } }, e => { console.warn('Tienda argentina:', e.code); this.sinReglas = true; ar = {}; listo(); }); // sin las reglas nuevas se ve, pero sin precios
       F.onAuthStateChanged(auth, u => fA(esAdmin(u)));

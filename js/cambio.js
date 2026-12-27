@@ -1,6 +1,13 @@
 // Precio argentino automático: guaraníes / cotización + ganancia, terminado en 9.999. Lo usa la tienda cada vez que cambia algo en Paraguay.
-// Cotización de compra del peso argentino en Maxicambios del 24/12/2026. Lo que se guarda en el panel manda sobre esto.
-export const AUTO = { gs: 3, pct: 10 }, DIA = '24/12/2026';
+// La cotización es la de compra del peso argentino en Maxicambios. GitHub la lee todos los días y la deja en cotizacion.json.
+export const AUTO = { gs: 3, pct: 10 }; // por si todavía no hay nada guardado
+let dia = null; // { gs, visto: '2026-12-27', duda? }
+const bajar = async u => { const r = await fetch(u, { cache: 'no-cache', signal: AbortSignal.timeout(5000) }), x = r.ok && await r.json(); if (!(x?.gs >= .5 && x.gs <= 50)) throw new Error('sin cotización'); return x; };
+// Primero la copia recién guardada en el repositorio; si no responde, la que está publicada con la página.
+export const traerDia = () => bajar('https://raw.githubusercontent.com/joellpethers-max/amora-fragancia-argentina/main/cotizacion.json').catch(() => bajar('./cotizacion.json')).then(x => { dia = x; }, e => console.warn('Cotización:', e.message));
+export const delDia = () => dia;
+// Lo guardado en el panel, con la cotización de hoy, salvo que se haya elegido ponerla a mano. Si no se pudo leer, vale la última guardada.
+export const conDia = a => ({ ...AUTO, ...a, ...(!a?.mano && dia && { gs: dia.gs }) });
 const DUDOSO = 100000; // un original más barato que esto en Paraguay casi seguro está mal cargado: no se publica solo
 export const dudoso = p => p.seccion === 'originales' && p.precio > 0 && p.precio < DUDOSO;
 export const costo = (guaranies, a) => Math.round(guaranies / a.gs);
