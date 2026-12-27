@@ -3,7 +3,7 @@
 Tienda argentina de Amora Fragancia: página estática (sin compilar) con su propio panel, precios en pesos, cuentas, WhatsApp y pedidos.
 
 - **Perfumes:** se cargan una sola vez, en la tienda de Paraguay (`publico/tienda` en Firebase). Acá solo se leen: nombre, fotos, notas y sección aparecen solos.
-- **Precios:** los pone el administrador argentino. Un perfume sin precio se ve con "Consultar precio" y no se puede comprar; para esconderlo hay que sacarle "A la venta". Precios, packs, cuentas y envíos se guardan en `publico/argentina`; el costo de cada perfume, en `ar_privado/costos`, que solo lee el administrador.
+- **Precios:** los pone el administrador argentino. Un perfume sin precio se ve con "Consultar precio" y no se puede comprar; para esconderlo hay que sacarle "A la venta". “Pasar precios a pesos” (`js/cotizar.js`) los calcula desde los de Paraguay con la cotización de compra de Maxicambios más un porcentaje. Precios, packs, cuentas y envíos se guardan en `publico/argentina`; el costo de cada perfume, en `ar_privado/costos`, que solo lee el administrador.
 - **Pedidos:** `ar_pedidos`, `ar_comprobantes` y `ar_seguimiento`, separados de los de Paraguay. Los administradores de Paraguay no los pueden leer.
 - **Administrador:** está en `js/config.js` y en `firestore.rules` (`adminAR`). El que protege de verdad es el de las reglas.
 

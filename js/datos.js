@@ -8,7 +8,7 @@ const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.
 
 // La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
 // y lo propio de acá: precio en pesos y si está a la venta, packs, cuentas y envíos.
-const unir = (base, ar) => { const p = ar?.precios || {}; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}; return { ...x, precio: m.precio || 0, precioAntes: m.antes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
+const unir = (base, ar) => { const p = ar?.precios || {}; return { ...completar(ar), productos: (base?.productos || []).map(x => { const m = p[x.id] || {}; return { ...x, precio: m.precio || 0, precioAntes: m.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
 const propio = (t, ar) => {
   const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
   for (const p of t.productos) if (p.precio || p.oculto) precios[p.id] = { precio: p.precio || 0, oculto: !!p.oculto, ...(p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
@@ -39,6 +39,7 @@ function motorDemo() {
     async cambiar(fn) { const c = structuredClone(t); fn(c); const ar = propio(c, leer('tienda', null) || inicial); poner('tienda', ar); t = unir(base, ar); alTienda(t); },
     verCostos(f) { alCosto = f; f(leer('costos', {})); return () => { alCosto = null; }; },
     async guardarCosto(id, n) { const c = { ...leer('costos', {}), [id]: n }; poner('costos', c); alCosto?.(c); },
+    async guardarCostos(m) { const c = { ...leer('costos', {}), ...m }; poner('costos', c); alCosto?.(c); },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? leer('sil.' + id, null); },
     async foto(id) { return (await leerFoto(id))?.data ?? leer('foto.' + id, null); },
     async crearPedido(p, comp) {
@@ -93,6 +94,7 @@ async function motorFirebase() {
     cambiar: fn => F.runTransaction(db, async tx => { const [b, a] = [(await tx.get(origen)).data(), (await tx.get(ref)).data()]; if (!b) throw new Error('No se pudieron leer los perfumes.'); const t = unir(b, a); fn(t); tx.set(ref, JSON.parse(JSON.stringify(propio(t, a)))); }),
     verCostos: (f, fE) => F.onSnapshot(costos, s => f(s.data() || {}), fE),
     guardarCosto: (id, n) => F.setDoc(costos, { [id]: n }, { merge: true }),
+    guardarCostos: m => F.setDoc(costos, m, { merge: true }),
     async foto(id) { return (await leerFoto(id))?.data ?? null; },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     crearPedido(p, comp) {

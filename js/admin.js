@@ -1,4 +1,5 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
+import { cotizar, cotizables } from './cotizar.js';
 import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
 let segListo = false; const intentados = new Set();
@@ -75,6 +76,7 @@ const vProductos = () => `<p class="nota">Los perfumes y sus fotos se cargan en 
 function pintarLista() {
   const q = filtro.q.toLowerCase(), n = E.t.productos.filter(falta).length, ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q)).sort((a, b) => falta(b) - falta(a));
   $('#avisos').innerHTML = n ? `<div><p><b>${n === 1 ? '1 perfume espera tu precio' : n + ' perfumes esperan tu precio'}.</b> ${n === 1 ? 'Está' : 'Están'} al principio de la lista.</p></div>` : '';
+  if (cotizables().length) { $('#avisos').insertAdjacentHTML('afterbegin', '<div><p><b>Precios de Paraguay en pesos.</b> Los calcula con la cotización de Maxicambios más tu ganancia.</p><button class="btn chico" type="button" data-cotizar>Pasar precios a pesos</button></div>'); $('[data-cotizar]').onclick = () => cotizar({ costos, alTerminar: () => { if (!panel.hidden && tab === 'productos') cuerpo(); } }); }
   $('#regs').innerHTML = ps.map(p => { const g = ganancia(p); return `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.ml ? `, ${p.ml} ml` : ''}${p.precio ? '' : ', falta el precio'}${p.enOrigen ? '' : ', pausado en la tienda de Paraguay'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small>${g === null ? '' : `<small class="${g < 0 ? 'pierde' : 'gana'}">${dice(g)}</small>`}</div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en pesos" aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.oculto || !p.enOrigen ? '' : 'checked'} ${p.enOrigen ? '' : 'disabled'}>A la venta</label><button class="btn chico claro" type="button" data-calc="${esc(p.id)}">Calcular</button></div>`; }).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
