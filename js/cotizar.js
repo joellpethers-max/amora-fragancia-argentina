@@ -16,13 +16,13 @@ export const alla = p => ({ seccion: p.seccion, precio: p.precioPY, precioAntes:
 
 export function cotizar() {
   const a = E.t.auto, ps = E.t.productos.filter(p => p.enOrigen && p.precioPY > 0), fijos = ps.filter(p => p.fijo), resto = ps.filter(p => !p.fijo);
-  const fila = p => `<div><span><b>${esc(p.nombre)}</b><small>${enGs(p.precioPY)} en Paraguay${p.fijo ? `, a mano ${gs(p.precio)}` : ''}</small>${dudoso(alla(p)) ? '<small class="pierde">Es muy bajo: corregilo en Paraguay y se publica solo</small>' : ''}</span><output data-de="${esc(p.id)}"></output></div>`;
+  const fila = p => `<div><span><b>${esc(p.nombre)}</b><small>${enGs(p.precioPY)} en Paraguay${p.elegido ? `, elegiste ${gs(p.precio)}` : p.fijo ? `, a mano ${gs(p.precio)}` : ''}</small>${dudoso(alla(p)) ? '<small class="pierde">Es muy bajo: corregilo en Paraguay y se publica solo</small>' : ''}</span><output data-de="${esc(p.id)}"></output></div>`;
   const d = ventana(`<h2>Cotización y ganancia</h2><p class="nota">Cada precio que cargás en Paraguay aparece acá solo, en pesos, con tu ganancia y un final casi redondo, como $ 99.999.</p>
     <label for="z-dia" style="display:flex;flex-direction:row;align-items:center;gap:12px;min-height:44px"><input id="z-dia" type="checkbox" ${a.mano ? '' : 'checked'}><span>Actualizar la cotización sola todos los días</span></label><p class="nota">${estadoDia()}</p>
     <div class="campos"><label for="z-gs"><span>Guaraníes por cada peso</span><input id="z-gs" inputmode="decimal" value="${coma(a.gs)}"></label>
     <label for="z-pct"><span>Tu ganancia, en %</span><input id="z-pct" inputmode="numeric" value="${a.pct}"></label></div>
     <p class="nota">Es el valor de <b>compra</b> del peso argentino en <a href="https://www.maxicambios.com.py/" target="_blank" rel="noopener">Maxicambios</a>: es lo que te dan al cambiar los pesos que cobrás.</p>
-    ${fijos.length ? `<h3>Con precio puesto a mano</h3><p class="nota">Siguen así porque el precio de Paraguay parece mal cargado. Corregilo allá y pasan solos a automático.</p><div class="cotiza">${fijos.map(fila).join('')}</div>` : ''}
+    ${fijos.length ? `<h3>Con precio puesto a mano</h3><p class="nota">Los que elegiste acá no cambian solos: para que vuelvan a ser automáticos, borrales el precio en Editar. Los demás siguen a mano porque el de Paraguay parece mal cargado, y pasan solos cuando lo corrijas.</p><div class="cotiza">${fijos.map(fila).join('')}</div>` : ''}
     ${resto.length ? `<h3>Automáticos</h3><div class="cotiza">${resto.map(fila).join('')}</div>` : ''}
     <div class="pegado"><p class="error" role="alert"></p><button class="btn" type="button" data-ok>Guardar</button></div>`);
   const bt = $('[data-ok]', d), err = $('.error', d), dia = $('#z-dia', d), val = () => ({ gs: decimal($('#z-gs', d).value), pct: entero($('#z-pct', d).value), ...(!dia.checked && { mano: true }) });

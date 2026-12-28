@@ -7,15 +7,36 @@ import { automatico, conDia, traerDia } from './cambio.js';
 // Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
 const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
 
-// La tienda argentina se arma con dos partes: los perfumes que se cargan en la de Paraguay (solo se leen)
-// y lo propio de acá: si está a la venta, el precio a mano (fijo) de los que no se pueden calcular, packs, cuentas y envíos.
-// El automático manda siempre. El puesto a mano vale solo mientras en Paraguay falte el precio o sea sospechoso: al corregirlo allá, pasa solo.
-const unir = (base, ar) => { const p = ar?.precios || {}, auto = conDia(ar?.auto); return { ...completar(ar), notas: base?.notas || {}, productos: (base?.productos || []).map(x => { const m = p[x.id] || {}, au = automatico(x, auto), fijo = m.precio > 0 && !au.precio, a = fijo ? m : au; return { ...x, fijo, solo: au.precio > 0, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto }; }) }; };
-const propio = (t, ar) => {
-  const precios = { ...ar?.precios }; // queda también el de un perfume que hoy no está en la lista
-  for (const p of t.productos) if (p.fijo || p.oculto) precios[p.id] = { precio: p.fijo ? p.precio || 0 : 0, oculto: !!p.oculto, ...(p.fijo && { fijo: true }), ...(p.fijo && p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
-  return { precios, auto: t.auto, packs: t.packs, perso: t.perso, ajustes: t.ajustes };
+// La tienda argentina se arma con lo de Paraguay (solo se lee, nunca se escribe) más lo propio de acá, que se guarda en publico/argentina:
+// - cambios: por perfume de Paraguay, solo los datos que se editaron acá. Lo demás sigue copiándose de allá.
+// - propios: perfumes que existen solo en Argentina, con su precio en pesos.
+// - precios: el precio elegido acá, o el puesto a mano mientras en Paraguay falte o sea sospechoso; y si está oculto. El resto sale solo.
+// - notas, packs, cuentas y envíos.
+const CAMPOS = ['nombre', 'marca', 'seccion', 'genero', 'ml', 'descripcion', 'volumen', 'estrella', 'salida', 'corazon', 'fondo', 'dura', 'siente', 'momento', 'familia', 'corte', 'fuente', 'foto', 'hd', 'atras', 'atrasHd'];
+export const igual = (a, b) => (a || '') === (b || '');
+const unir = (base, ar) => {
+  const p = ar?.precios || {}, auto = conDia(ar?.auto);
+  const deAca = (ar?.propios || []).map(x => ({ ...x, propio: true, fijo: true, solo: false, precio: x.precio || 0, precioAntes: x.precioAntes || 0, precioPY: 0, antesPY: 0, oculto: !!x.oculto, enOrigen: true, disponible: !x.oculto }));
+  const deAlla = (base?.productos || []).map(x => {
+    const m = p[x.id] || {}, c = ar?.cambios?.[x.id] || {}, au = automatico(x, auto), elegido = !!m.elegido && m.precio > 0, fijo = m.precio > 0 && (elegido || !au.precio), a = fijo ? m : au;
+    return { ...x, ...c, cambiado: Object.keys(c).length > 0, elegido, fijo, solo: au.precio > 0 && !fijo, autoPrecio: au.precio, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto };
+  });
+  return { ...completar(ar), notas: { ...base?.notas, ...ar?.notas }, productos: [...deAca, ...deAlla] };
 };
+const propio = (t, ar, base) => {
+  const precios = { ...ar?.precios }, cambios = { ...ar?.cambios }, propios = [], alla = new Map((base?.productos || []).map(x => [x.id, x])); // queda también lo de un perfume que hoy no está en la lista
+  for (const p of t.productos) {
+    const x = alla.get(p.id);
+    if (!x) { propios.push({ id: p.id, ...Object.fromEntries(CAMPOS.filter(k => p[k]).map(k => [k, p[k]])), nombre: p.nombre, seccion: p.seccion, genero: p.genero, precio: p.precio || 0, precioAntes: p.precioAntes || 0, oculto: !!p.oculto }); continue; }
+    const fijo = p.fijo && !p.restaurar, c = p.restaurar ? {} : Object.fromEntries(CAMPOS.filter(k => !igual(p[k], x[k])).map(k => [k, p[k] ?? '']));
+    if (fijo || p.oculto) precios[p.id] = { precio: fijo ? p.precio || 0 : 0, oculto: !!p.oculto, ...(fijo && { fijo: true }), ...(fijo && p.elegido && { elegido: true }), ...(fijo && p.precioAntes && { antes: p.precioAntes }) }; else delete precios[p.id];
+    if (Object.keys(c).length) cambios[p.id] = c; else delete cambios[p.id];
+  }
+  const notas = Object.fromEntries(Object.entries(t.notas || {}).filter(([k, v]) => v?.foto !== base?.notas?.[k]?.foto));
+  return { precios, cambios, propios, notas, auto: t.auto, packs: t.packs, perso: t.perso, ajustes: t.ajustes };
+};
+// Las fotos de acá llevan su propia marca. Es lo único que este panel puede subir o borrar: las de Paraguay no las toca.
+const MIA = 'ar-', esMia = id => String(id || '').startsWith(MIA);
 const completar = t => {
   const v = TIENDA_VACIA();
   const ajustes = { ...v.ajustes, ...t?.ajustes };
@@ -38,9 +59,13 @@ async function motorDemo() {
     async iniciar(fT, fA) { alTienda = fT; alAdmin = fA; fT(t); fA(false); },
     async entrar() { admin = true; alAdmin(true); },
     async salir() { admin = false; alAdmin(false); },
-    async cambiar(fn) { const c = structuredClone(t); fn(c); const ar = propio(c, leer('tienda', null) || inicial); poner('tienda', ar); t = unir(base, ar); alTienda(t); },
+    async cambiar(fn) { const c = structuredClone(t); fn(c); const ar = propio(c, leer('tienda', null) || inicial, base); poner('tienda', ar); t = unir(base, ar); alTienda(t); },
     verCostos(f) { alCosto = f; f(leer('costos', {})); return () => { alCosto = null; }; },
     async guardarCosto(id, n) { const c = { ...leer('costos', {}), [id]: n }; poner('costos', c); alCosto?.(c); },
+    async subirFoto(data, silueta) { const id = MIA + nuevoId(); await fotos('readwrite', s => s.put({ data, silueta }, id)); return id; },
+    async borrarFoto(id) { if (esMia(id)) await fotos('readwrite', s => s.delete(id)); },
+    async clave() { return leer('ia', ''); },
+    async guardarClave(k) { poner('ia', k); return true; },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? leer('sil.' + id, null); },
     async foto(id) { return (await leerFoto(id))?.data ?? leer('foto.' + id, null); },
     async crearPedido(p, comp) {
@@ -65,7 +90,7 @@ async function motorDemo() {
 
 async function motorFirebase() {
   const F = await import('../lib/firebase.js');
-  const app = F.initializeApp(CONFIG.firebase), auth = F.getAuth(app);
+  const app = F.initializeApp(CONFIG.firebase, 'argentina'), auth = F.getAuth(app); // con nombre propio: la sesión de este panel es aparte de la de Paraguay
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   const emulador = CONFIG.emulador && location.hostname === 'localhost'; // solo para pruebas en la compu
   if (emulador) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
@@ -94,9 +119,14 @@ async function motorFirebase() {
     },
     salir: () => F.signOut(auth),
     // Transacción: dos pestañas abiertas del panel no se pisan los cambios.
-    cambiar: fn => F.runTransaction(db, async tx => { const [b, a] = [(await tx.get(origen)).data(), (await tx.get(ref)).data()]; if (!b) throw new Error('No se pudieron leer los perfumes.'); const t = unir(b, a); fn(t); tx.set(ref, JSON.parse(JSON.stringify(propio(t, a)))); }),
+    cambiar: fn => F.runTransaction(db, async tx => { const [b, a] = [(await tx.get(origen)).data(), (await tx.get(ref)).data()]; if (!b) throw new Error('No se pudieron leer los perfumes.'); const t = unir(b, a); fn(t); tx.set(ref, JSON.parse(JSON.stringify(propio(t, a, b)))); }),
     verCostos: (f, fE) => F.onSnapshot(costos, s => f(s.data() || {}), fE),
     guardarCosto: (id, n) => F.setDoc(costos, { [id]: n }, { merge: true }),
+    async subirFoto(data, silueta) { const id = MIA + nuevoId(); await F.setDoc(F.doc(db, 'fotos', id), { data, silueta: silueta || null }); return id; },
+    borrarFoto: async id => { if (esMia(id)) await F.deleteDoc(F.doc(db, 'fotos', id)); },
+    // La clave de la IA propia de esta tienda; si no hay, sirve la que ya estaba (solo se lee).
+    async clave() { for (const r of [['ar_privado', 'ia'], ['privado', 'ia']]) try { const k = (await F.getDoc(F.doc(db, ...r))).data()?.clave; if (k) return k; } catch (e) { console.warn('Clave:', e.code); } return ''; },
+    async guardarClave(k) { await F.setDoc(F.doc(db, 'ar_privado', 'ia'), { clave: k }); return true; },
     async foto(id) { return (await leerFoto(id))?.data ?? null; },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     crearPedido(p, comp) {
