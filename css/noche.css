@@ -11,8 +11,7 @@
 /* unisex: azul medio con blanco */
 [data-z=Unisex]{--mora:#fff;--tinta:#fff;--gris:#d3dff5;--linea:#ffffff40;--palo:#ffffff24;--fucsia:#fff;--boton:#fff;--boton2:#dbe6fa;--sobre:#0a1a38;--marca:#dbe6fa;color:#fff}
 
-/* ---------- entrada, encabezado y accesos ---------- */
-#entrada{background:radial-gradient(70% 50% at 50% 46%,#1b3767,#0a1a38 78%)}#entrada p{color:#25498a}#entrada p::after{color:#ecd096}
+/* ---------- encabezado y accesos ---------- */
 body{background:#0a1a38}body.en-panel,body:has(#seguir:not([hidden])){background:#fff}
 header,.volver,#dock{--mora:#fff;--palo:#ffffff1f}
 header{background:#0a1a38;color:#fff;box-shadow:0 1px 0 #d9b87259}header .logo{color:#ecd096}

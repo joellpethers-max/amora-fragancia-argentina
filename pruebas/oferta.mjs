@@ -1,7 +1,7 @@
 // Precio de antes, opcional: se carga en el panel, se ve tachado en la tienda y se cobra siempre el de ahora. Uso: node oferta.mjs [puerto] [ar]
 import {createRequire} from 'module';import fs from 'fs';const {chromium}=createRequire(import.meta.url)('playwright');fs.mkdirSync('shots',{recursive:true});
 const [pu='8123',ar]=process.argv.slice(2),ck=(n,c)=>{console.log(c?'ok   ':'FALLA',n);if(!c)process.exitCode=1},b=await chromium.launch(),c=await b.newContext({reducedMotion:'reduce',viewport:{width:390,height:800}}),p=await c.newPage(),errs=[];p.setDefaultTimeout(15000);p.on('pageerror',e=>errs.push(e.message));
-await p.route(/fonts\./,r=>r.abort());await p.route('**/js/config.js',async r=>{const t=await(await r.fetch()).text();r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admins:[]}"+(/PAIS/.test(t)?'':'')})});
+await p.addInitScript(()=>localStorage.setItem('amoraAR.modo','ella'));await p.route(/fonts\./,r=>r.abort());await p.route('**/js/config.js',async r=>{const t=await(await r.fetch()).text();r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admins:[]}"+(/PAIS/.test(t)?'':'')})});
 const ir=async()=>{await p.goto(`http://localhost:${pu}/`);await p.waitForSelector('.colec');},panel=async()=>{await p.evaluate(()=>document.querySelector('#btn-admin').click());await p.click('[data-tab=productos]');await p.waitForSelector('#regs .reg');};
 const N=ar?['#g-pre','#g-ant','#g-ant-n','[data-calc]']:['#e-pre','#e-ant','#e-ant-n','[data-editar]'],num=s=>s.replace(/\D/g,'');
 await ir();await panel();const reg=p.locator('#regs .reg').first(),nom=await reg.locator('b').first().textContent();await reg.locator(N[3]).click();

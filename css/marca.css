@@ -134,3 +134,5 @@ footer h2{letter-spacing:-.02em}
 /* celulares muy angostos: el nombre no se encima con la lupa */
 @media(max-width:374px){body:not(.es-admin) header .logo{justify-self:start;margin-left:46px;font-size:17px}}
 @media(max-width:860px) and (max-height:600px){.cel .intro h1{font-size:30px}}
+/* la entrada va siempre en azul noche, de los dos lados */
+#entrada{background:radial-gradient(70% 50% at 50% 46%,#1b3767,#0a1a38 78%)}#entrada p{color:#25498a}#entrada p::after{color:#ecd096}
