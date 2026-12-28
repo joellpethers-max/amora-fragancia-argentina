@@ -4,6 +4,7 @@ import { abrirPago } from './pago.js';
 import { conNotas } from './catalogo.js';
 import * as T from './vitrina.js';
 import * as M from './marca.js';
+import { entender } from './busca.js';
 import { marcaDe, vBloques, vCasas, rutaMarca } from './marcas.js';
 import { hacer, guardado, guardar as recordar } from './taller.js';
 import { P } from './pais.js';
@@ -72,8 +73,8 @@ const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" 
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(notaChica).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
 const tarjeta = p => `<article class="prod ${zona(p)}"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
-  const v = vistaDe(s.id), q = plano(v.q.trim());
-  let ps = deSeccion(s).filter(p => (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + p.marca + ' ' + (p.descripcion || '')).includes(q)));
+  const v = vistaDe(s.id), q = plano(v.q.trim()), de = deSeccion(s), b = q && entender(v.q, de);
+  let ps = de.filter(p => (!v.fav || fav.has(p.id)) && (!b || b.puntos(p)));
   if (v.orden) ps.sort((a, b) => !a.precio - !b.precio || (v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio));
   const n = v.todo || q || s.marca ? ps.length : 16;
   return (ps.length ? `<div class="grilla">${v.orden ? ps.slice(0, n).map(tarjeta).join('') : vBloques(ps, tarjeta, n)}</div>`
