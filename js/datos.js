@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { TIENDA_VACIA, nuevoId } from './util.js';
 import { EJEMPLO } from './ejemplo.js';
+import { documento, conAtajo } from './rapido.js';
 import { automatico, conDia, traerDia } from './cambio.js';
 
 // Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
@@ -19,7 +20,7 @@ const unir = (base, ar) => {
   const deAca = (ar?.propios || []).map(x => ({ ...x, propio: true, fijo: true, solo: false, precio: x.precio || 0, precioAntes: x.precioAntes || 0, precioPY: 0, antesPY: 0, oculto: !!x.oculto, enOrigen: true, disponible: !x.oculto }));
   const deAlla = (base?.productos || []).map(x => {
     const m = p[x.id] || {}, c = ar?.cambios?.[x.id] || {}, au = automatico(x, auto), elegido = !!m.elegido && m.precio > 0, fijo = m.precio > 0 && (elegido || !au.precio), a = fijo ? m : au;
-    return { ...x, ...c, cambiado: Object.keys(c).length > 0, elegido, fijo, solo: au.precio > 0 && !fijo, autoPrecio: au.precio, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto };
+    return { ...x, ...c, cambiado: Object.keys(c).length > 0, elegido, fijo, solo: au.precio > 0 && !fijo, autoPrecio: au.precio, precio: a.precio, precioAntes: a.antes || 0, precioPY: x.precio || 0, antesPY: x.precioAntes || 0, estrellaPY: !!x.estrella, oculto: !!m.oculto, enOrigen: !!x.disponible, disponible: !!x.disponible && !m.oculto };
   });
   return { ...completar(ar), notas: { ...base?.notas, ...ar?.notas }, productos: [...deAca, ...deAlla] };
 };
@@ -104,10 +105,10 @@ async function motorFirebase() {
   return {
     demo: false,
     async iniciar(fT, fA, fE) {
-      let base, ar, sigue = false; const listo = () => { if (base && ar && sigue) fT(unir(base, ar)); }, seguir = () => { sigue = true; listo(); };
+      let base, ar, sigue = false; const deCaja = {}, listo = () => { if (base && ar && sigue) fT(unir(base, ar), deCaja.base || deCaja.ar); }, seguir = () => { sigue = true; listo(); };
       traerDia().then(seguir); setTimeout(() => { if (!sigue) seguir(); }, 2500); // si la cotización tarda, la tienda abre con la última guardada y después se acomoda
-      F.onSnapshot(origen, s => { if (s.exists() || !s.metadata.fromCache) { base = s.data() || {}; listo(); } }, fE);
-      F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { ar = s.data() || {}; listo(); } }, e => { console.warn('Tienda argentina:', e.code); this.sinReglas = true; ar = {}; listo(); }); // sin las reglas nuevas se ve, pero sin precios
+      F.onSnapshot(origen, s => { if (s.exists() || !s.metadata.fromCache) { base = s.data() || {}; deCaja.base = s.metadata.fromCache; listo(); } }, fE);
+      F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { ar = s.data() || {}; deCaja.ar = s.metadata.fromCache; listo(); } }, e => { console.warn('Tienda argentina:', e.code); this.sinReglas = true; ar = {}; listo(); }); // sin las reglas nuevas se ve, pero sin precios
       F.onAuthStateChanged(auth, u => fA(esAdmin(u)));
     },
     async entrar() {
@@ -153,4 +154,4 @@ async function motorFirebase() {
     async comprobante(id) { return (await F.getDoc(F.doc(db, 'ar_comprobantes', id))).data()?.data ?? null; },
   };
 }
-export const crearMotor = () => CONFIG.firebase ? motorFirebase() : motorDemo();
+export const crearMotor = () => CONFIG.firebase ? conAtajo({ llave: 'amoraAR.vista', completo: motorFirebase, leer: async () => { const [base, ar] = await Promise.all([documento('publico/tienda'), documento('publico/argentina').catch(() => null), Promise.race([traerDia(), new Promise(ok => setTimeout(ok, 2500))])]); if (!base) throw new Error('sin tienda'); return unir(base, ar || {}); }, acciones: ['clave', 'guardarClave', 'entrar', 'salir', 'cambiar', 'subirFoto', 'borrarFoto', 'crearPedido', 'verPedidos', 'estadoPedido', 'borrarPedido', 'anotar', 'seguir', 'verSeguimientos', 'comprobante', 'verCostos', 'guardarCosto'] }) : motorDemo();

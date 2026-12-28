@@ -2,6 +2,7 @@
 import { $, $$, esc, gs, verPrecio, SECCIONES, visible, comprable, precioDe, accion } from './util.js';
 import { separar, dibujo, notaChica } from './notas.js';
 const verNota = n => { const f = notaChica(n); return f ? `<img src="${f}" alt="" decoding="async">` : dibujo(n); };
+import { ella, genero } from './modo.js';
 import { P, AR, contornos, CIUDADES } from './pais.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => suave(lim((v - a) / (b - a))), mez = (a, b, t) => a + (b - a) * t;
@@ -11,8 +12,9 @@ const INTRO = .75, CAP = 2.1; // pantallas que dura el principio y cada perfume
 // Si el administrador marcó dos o más, van esos. Si no, se completa hasta cuatro con los que mejor se ven: recortados y con notas.
 const puntos = p => (/gaultier divine/i.test(p.nombre) ? 8 : 0) + (p.corte >= 2 ? 4 : 0) + (p.seccion === 'originales' ? 2 : 0) + (p.descripcion ? 1 : 0);
 export const estrellas = t => {
-  const ps = t.productos.filter(p => p.foto && visible(p)), si = ps.filter(p => p.estrella); if (si.length > 1) return si.slice(0, 4);
-  return [...si, ...ps.filter(p => !p.estrella && p.volumen && (p.salida || p.corazon || p.fondo)).sort((a, b) => puntos(b) - puntos(a))].slice(0, 4);
+  // de cada lado del interruptor van los suyos; en femenino, si acá no se eligieron, los mismos que en Paraguay
+  const otro = ella() ? 'Hombre' : 'Mujer', ps = t.productos.filter(p => p.foto && visible(p) && p.genero !== otro), marcadas = ps.filter(p => p.estrella), si = marcadas.length < 2 && ella() ? ps.filter(p => p.estrella || p.estrellaPY) : marcadas; if (si.length > 1) return si.slice(0, 4);
+  return [...si, ...ps.filter(p => !si.includes(p) && p.volumen && (p.salida || p.corazon || p.fondo)).sort((a, b) => (b.genero === genero()) - (a.genero === genero()) || puntos(b) - puntos(a))].slice(0, 4);
 };
 const tipo = p => p.seccion === 'originales' ? 'Original' : 'Réplica';
 export const datosDe = p => [tipo(p), p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', ');
@@ -25,7 +27,7 @@ const LUGAR_PC = [[31, 22, .7, .8], [90, 14, 1, 1], [6, 50, 1.4, 1.2], [68, 12, 
 // renglones del nombre gigante: las palabras cortitas van con la siguiente
 const renglones = n => n.split(' ').slice(0, 5).reduce((r, w) => { r.length && r.at(-1).length < 4 ? r[r.length - 1] += ' ' + w : r.push(w); return r; }, []).slice(0, 3);
 export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
-  const N = ps.length; caja.innerHTML = `<div class="escenario"><div class="cielo"></div>${ps.map((p, i) => `<div class="gigante" aria-hidden="true" data-i="${i}">${renglones(p.nombre).map(w => `<b>${esc(w)}</b>`).join('')}</div>`).join('')}
+  const N = ps.length; caja.innerHTML = `<div class="escenario"><div class="cielo"></div>${ps.map((p, i) => `<div class="gigante" aria-hidden="true" data-i="${i}" data-z="${p.genero}">${renglones(p.nombre).map(w => `<b>${esc(w)}</b>`).join('')}</div>`).join('')}
   ${ps.map((p, i) => { const ns = notasDe(p).flatMap(x => x[2]); return `<div class="flotan" aria-hidden="true" data-i="${i}">${ns.length ? LUGAR.map((_, k) => `<i>${verNota(ns[k % ns.length])}</i>`).join('') : ''}</div>`; }).join('')}
   ${ps.map((p, i) => `<div class="botella" data-i="${i}"></div>`).join('')}
   ${ps.map((p, i) => `<article class="ficha-e" data-i="${i}"><div class="f1"><h2>${esc(p.nombre)}</h2><p>${esc(datosDe(p))}</p>${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ''}</div>
@@ -36,7 +38,8 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   const esc0 = $('.escenario', caja), bot = $$('.botella', caja), gig = $$('.gigante', caja), flo = $$('.flotan', caja).map(f => $$('i', f)), fic = $$('.ficha-e', caja), pun = $$('.puntos button', caja), cielo = $('.cielo', caja), intro = $('.intro', caja), baja = $('.baja', caja);
   const pose = ps.map(() => ({ x: 0, y: 0, s: .5, r: 0, o: 1 })), tonos = ps.map(() => [340, .5]); const gigB = gig.map(g => $$('b', g)), f2 = fic.map(f => $$('.f2>div', f)); const ancho = ps.map(() => .5); let alto = 0, altoCab = 0, W = 0, H = 0, arriba = 0, P = 0, ver = 0, cuadro = 0, viva = true, frentes = [];
   caja.style.setProperty('--n', INTRO + CAP * N + .9);
-  ps.forEach((p, i) => caras(p, true).then(c => { if (!viva) return; frentes[i] = c.frente; tonos[i] = hsl(c.frente.tono); montar(bot[i], { frente: c.frente, nombre: p.nombre, grande: true, fijo: true }); const im = $('.cara img', bot[i]); im.decode().then(() => { ancho[i] = Math.min(.92, .82 * im.naturalWidth / im.naturalHeight); pedir(); }).catch(() => {}); const [h, s] = tonos[i]; fic[i].style.setProperty('--h', h); gig[i].style.color = `hsl(${h} ${lim(s, .3, .75) * 100}% 95%)`; bot[i].classList.add('esta'); pedir(); }).catch(e => console.warn('Portada:', e.message)));
+  ps.forEach((p, i) => caras(p).then(c => { if (!viva) return; frentes[i] = c.frente; tonos[i] = hsl(c.frente.tono); const puesta = montar(bot[i], { frente: c.frente, nombre: p.nombre, grande: true, fijo: true }); if (p.hd && p.hd !== p.foto) caras(p, true, false).then(g => puesta.cambiar({ frente: g.frente })).catch(() => {}); // entra la que ya está y enseguida la reemplaza la de alta definición
+    const im = $('.cara img', bot[i]); im.decode().then(() => { ancho[i] = Math.min(.92, .82 * im.naturalWidth / im.naturalHeight); pedir(); }).catch(() => {}); const [h, s] = tonos[i]; fic[i].style.setProperty('--h', h); gig[i].style.color = `hsl(${h} ${lim(s, .3, .75) * 100}% 95%)`; bot[i].classList.add('esta'); pedir(); }).catch(e => console.warn('Portada:', e.message)));
   const medir = () => {
     W = esc0.clientWidth; H = esc0.clientHeight; altoCab = $('header').offsetHeight; arriba = caja.getBoundingClientRect().top + scrollY;
     const cel = W < 860; caja.classList.toggle('cel', cel); gig.forEach((g, i) => { const l = Math.max(...renglones(ps[i].nombre).map(w => w.length)), k = $$('b', g).length; g.style.fontSize = Math.min(W * 1.02 / (Math.max(l, 3) * .56), H * (cel ? .52 : .8) / k) + 'px'; });
@@ -63,7 +66,8 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
     flo.forEach((f, i) => { const u = (q - i * CAP) / CAP, v = u > .22 && u < .84; f.forEach((el, k) => { pon(el, 'visibility', v ? '' : 'hidden'); if (!v) return; const [x, y, z, s] = (W < 860 ? LUGAR : LUGAR_PC)[k], e = tramo(u, .27 + k * .008, .38 + k * .008) * (1 - tramo(u, .7, .8)), cel = W < 860; el.style.transform = `translate3d(${mez(50, x, e) / 100 * W}px,${(y * (cel ? .56 : .92) / 100 + (.5 - u) * z * .55) * H + Math.sin(ahora * .9 + k * 2) * 7}px,0) translate(-50%,-50%) rotate(${Math.sin(ahora * .5 + k) * 14 + u * 120 * (k % 2 ? 1 : -1)}deg) scale(${e * s})`; }); });
     fic.forEach((f, i) => { const u = i === cual && dentro ? t : -1, fase = u < -.02 ? 0 : u < .29 ? 1 : u < .66 ? (f2[i].length ? 2 : 3) : i === N - 1 || u < .95 ? 3 : 0; if (f.dataset.f !== '' + fase) { f.dataset.f = fase; f.inert = fase !== 3; } f2[i].forEach((d, k) => d.classList.toggle('si', u > .34 + k * .085)); });
     const fuera = tramo(P, .1, INTRO * .6); pon(intro, 'opacity', 1 - fuera); pon(intro, 'transform', `translateY(${-fuera * H * .16}px)`); if (intro.inert !== fuera > .6) intro.inert = fuera > .6; pon(intro, 'visibility', fuera > .98 ? 'hidden' : ''); baja.classList.toggle('no', P > .06);
-    const [h, s] = dentro ? tonos[cual] : [340, .72]; pon(cielo, 'backgroundColor', `hsl(${h} ${lim(s, .3, .7) * 100}% ${dentro ? 79 : 66}%)`); pun.forEach((b, i) => { const si = '' + (dentro && i === cual); if (b.getAttribute('aria-current') !== si) b.setAttribute('aria-current', si); }); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7); document.body.classList.toggle('en-historia', dentro && P < INTRO + CAP * N - .1);
+    const [h, s] = dentro ? tonos[cual] : [340, .72]; if (ella()) pon(cielo, 'backgroundColor', `hsl(${h} ${lim(s, .3, .7) * 100}% ${dentro ? 79 : 66}%)`);
+    const z = dentro && !ella() ? ps[cual].genero : ''; if (!ella() && esc0.dataset.z !== z) { esc0.dataset.z = z; cielo.style.backgroundColor = { Mujer: '#f3b4c8', Hombre: '#1b3767', Unisex: '#4a78c0' }[z] || '#2b5296'; } pun.forEach((b, i) => { const si = '' + (dentro && i === cual); if (b.getAttribute('aria-current') !== si) b.setAttribute('aria-current', si); }); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7); document.body.classList.toggle('en-historia', dentro && P < INTRO + CAP * N - .1);
     if (P !== meta || dentro && t > .2 && t < .86 && !quieto) pedir();
   }
   const cab = () => altoCab, pedir = () => { if (!cuadro && viva && caja.offsetParent !== null) { const b = caja.getBoundingClientRect(); if (b.bottom > -200 && b.top < innerHeight) cuadro = requestAnimationFrame(pintar); } };

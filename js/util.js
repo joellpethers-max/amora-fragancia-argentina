@@ -23,6 +23,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCo
 export const gs = n => '$ ' + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const entero = s => parseInt(String(s ?? '').replace(/\D/g, ''), 10) || 0;
 export const nuevoId = (n = 16) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+export const zona = p => ({ Mujer: 'ella', Hombre: 'el' })[p.genero] || 'uni'; // de qué color se viste cada perfume
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const opciones = (lista, sel) => lista.map(o => {

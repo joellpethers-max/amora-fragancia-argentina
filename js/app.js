@@ -7,12 +7,13 @@ import * as M from './marca.js';
 import { marcaDe, vBloques, vCasas, rutaMarca } from './marcas.js';
 import { hacer, guardado, guardar as recordar } from './taller.js';
 import { P } from './pais.js';
+import * as Modo from './modo.js';
 import { separar, notaChica, usarPropias } from './notas.js';
 import { apilar, cerrarTodo, irDesdeCapa, cambio, volver, hayAntes } from './volver.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
-import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, verPrecio, cinta, comprable, precioDe, accion, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
+import { $, $$, zona, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, verPrecio, cinta, comprable, precioDe, accion, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
 const vista = {}, vistaDe = id => vista[id] ||= { genero: '', orden: '', todo: false, q: '', fav: false };
@@ -68,7 +69,7 @@ function tarjetaPack(pk) {
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amoraAR.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(notaChica).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
-const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
+const tarjeta = p => `<article class="prod ${zona(p)}"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
   const v = vistaDe(s.id), q = plano(v.q.trim());
   let ps = deSeccion(s).filter(p => (!v.genero || p.genero === v.genero) && (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + p.marca + ' ' + (p.descripcion || '')).includes(q)));
@@ -94,7 +95,7 @@ function pintarVitrina() {
   $('#bajada').textContent = sec ? sec.texto : E.t.productos.some(visible) ? P.bajada : 'Muy pronto vas a poder comprar acá. Mientras tanto, escribinos por WhatsApp.';
   escena?.enfocar(deTipo(sec));
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === (sec?.id || (/^#seguimiento/.test(location.hash) ? 'seguimiento' : ''))));
-  $('#inicio').style.background = deTipo(sec) ? FONDOS[SECCIONES.indexOf(sec) + 1] : '';
+  $('#inicio').style.background = deTipo(sec) ? fondo(SECCIONES.indexOf(sec) + 1) : '';
   $('#wa').hidden = $('#dock-wa').hidden = !telefono(a.whatsapp); $('#dock-wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.'); $('#dock').hidden = false; $('#inicio').classList.remove('espera'); $('#wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.');
   pintarHistoria(sec); $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio(); pintarMas();
   activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido();
@@ -109,7 +110,7 @@ const altoCab = () => document.documentElement.style.setProperty('--cab', $('hea
 // ---------- historia: los perfumes estrella se presentan al bajar ----------
 let historia = null, niebla = null, firma = '';
 function pintarHistoria(sec) {
-  const ps = sec || sin3d0 ? [] : estrellas(E.t), f = ps.length > 1 ? JSON.stringify(ps) : '', caja = $('#historia'), dicho = $('.dicho');
+  const ps = sec || sin3d0 ? [] : estrellas(E.t), f = ps.length > 1 ? Modo.genero() + JSON.stringify(ps) : '', caja = $('#historia'), dicho = $('.dicho');
   if (f !== firma) {
     if (historia) { $('#inicio').prepend(dicho); historia.destruir(); historia = null; niebla?.destruir(); niebla = null; } firma = f; caja.hidden = !f;
     if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); niebla = M.vaho($('.escenario', caja), historia.zona); if (document.body.classList.contains('abierta')) niebla?.solo(); });
@@ -118,7 +119,7 @@ function pintarHistoria(sec) {
 }
 // ---------- recorrido: al bajar por la portada, la cámara viaja de un frasco al otro ----------
 const sin3d0 = matchMedia('(prefers-reduced-motion: reduce)').matches; let sin3d = sin3d0;
-const FONDOS = ['#f6c3d2', '#f6c3d2', '#e7cde8', '#fad2b8'];
+const FONDOS = ['#f6c3d2', '#f6c3d2', '#e7cde8', '#fad2b8'], fondo = i => Modo.ella() ? FONDOS[i] : ['#1b3767', '#1b3767', '#25498a', '#12294f'][i];
 function recorrido() {
   const V = $('#vitrina'), on = !sin3d && !firma && !actual() && !!$('.puerta'); V.classList.toggle('viaje', on);
   if (!on) { V.style.removeProperty('--fondo'); return escena?.recorrer(null); }
@@ -127,7 +128,7 @@ function recorrido() {
   const medio = cab + arriba + (innerHeight - cab - arriba) / 2, ps = $$('.puerta'), en = [0, ...ps.map(p => { const b = p.getBoundingClientRect(); return Math.max(1, b.top + b.height / 2 + scrollY - medio); })];
   let i = 0; while (i < en.length - 2 && scrollY > en[i + 1]) i++;
   const u = Math.max(0, Math.min(1, ((scrollY - en[i]) / (en[i + 1] - en[i]) - .18) / .64)), p = i + u, c = Math.round(p); // se detiene un rato en cada frasco
-  V.style.setProperty('--fondo', FONDOS[c]); V.classList.toggle('andando', p > .15);
+  V.style.setProperty('--fondo', fondo(c)); V.classList.toggle('andando', p > .15);
   ps.forEach((x, k) => x.classList.toggle('llego', c === k + 1)); escena?.recorrer(p);
 }
 let pedido = 0; const alBajar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; recorrido(); }); };
@@ -172,7 +173,7 @@ function vSeccion(s) {
   if (s.marca) return `<section class="sec">${atras}<div class="filtros"><a class="enlace" href="#disenadores">Todos los diseñadores</a>${de.length > 3 ? orden : ''}</div><div data-grilla="${s.id}">${grilla(s)}</div></section>`;
   const casas = vCasas(de, p => T.mini(p)), c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && comprable(p)).length;
   const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
-  return `<section class="sec">${atras}<div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
+  return `<section class="sec" data-z="${v.genero}">${atras}<div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
     ${casas ? `<div class="casas corrida" role="group" aria-label="Diseñadores">${casas}</div>` : ''}<div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}<button type="button" class="f-fav" data-favs="${s.id}" aria-pressed="${v.fav}">Favoritos</button>
     ${orden}</div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
@@ -189,7 +190,7 @@ function agregar(l, desde) {
 }
 async function verProducto(id, en) {
   const p = buscar(E.t, id); if (!p) return;
-  const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d'), hecho = caras(p, false, true), hd = p.hd && p.hd !== p.foto ? caras(p, true) : null; hd?.catch(() => {}); // primero la que ya está lista en la tarjeta; la de alta definición entra encima apenas llega
+  const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d ' + zona(p)), hecho = caras(p, false, true), hd = p.hd && p.hd !== p.foto ? caras(p, true) : null; hd?.catch(() => {}); // primero la que ya está lista en la tarjeta; la de alta definición entra encima apenas llega
   hecho.then(c => girar(d, $('.giro', d), p, c, hd)).catch(e => { console.warn('Sin animación:', e.message); activarFotos(d); });
   F.activarFicha(d, { caras: hecho, mejor: hd, alCambiar: otro => verProducto(otro, d) }); apilar(d, en); en?.close();
   d.addEventListener('click', e => { if (e.target.closest('.cerrar')) { e.stopImmediatePropagation(); cerrarTodo(); } }, true); // la cruz vuelve a donde estaba eligiendo; el gesto de atrás del celular, de a una
@@ -273,7 +274,7 @@ const alTocar = e => {
   else if (d.favs) { vistaDe(d.favs).fav = !vistaDe(d.favs).fav; b.setAttribute('aria-pressed', vistaDe(d.favs).fav); repintar(d.favs); }
   else if (d.animo) { animo = d.animo; const g = $('#guia'); g.innerHTML = vAnimo(); animarTarjetas(g); $(`[data-animo="${animo}"]`, g).focus({ preventScroll: true }); }
   else if (d.guia) { if (d.guia === 'antes') guia[guia.monto ? 'monto' : guia.tipo ? 'tipo' : 'quien'] = ''; else if (d.guia === 'otra') guia = { quien: '', tipo: '', monto: '' }; else guia[d.guia] = d.v; const g = $('#guia'); g.innerHTML = vGuia(); activarFotos(g); animarTarjetas(g); $('button', g)?.focus({ preventScroll: true }); }
-  else if ('genero' in d) { vistaDe(d.sec).genero = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
+  else if ('genero' in d) { vistaDe(d.sec).genero = d.genero; b.closest('.sec').dataset.z = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
 };
 $('#secciones').addEventListener('click', alTocar); $('#desfile').addEventListener('click', alTocar); $('#mas').addEventListener('click', alTocar);
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vistaDe(s).orden = e.target.value; repintar(s); } });
@@ -317,21 +318,31 @@ if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').mat
   document.addEventListener('pointerleave', soltar);
 }
 guardarCarrito();
-// Primera vez: se abre la entrada cuando los frascos de la portada están listos, o a los tres segundos y medio.
+// La entrada se abre apenas están los frascos de la portada, o al ratito: mientras tanto siguen llegando detrás del vidrio empañado.
 async function empezar() {
-  M.avanzar(.5); const id = new URLSearchParams(location.search).get('perfume'), ps = actual() || sin3d0 || location.hash.length > 8 ? [] : estrellas(E.t); let n = 0;
-  await Promise.race([Promise.all(ps.map(p => caras(p, true).catch(() => {}).then(() => M.avanzar(.5 + ++n / ps.length * .5)))), new Promise(ok => setTimeout(ok, M.yaEntro() ? 700 : 3500))]);
-  M.abrir(); setTimeout(() => niebla?.solo(), 700);
+  M.avanzar(.6); const id = new URLSearchParams(location.search).get('perfume'), ps = actual() || sin3d0 || location.hash.length > 8 ? [] : estrellas(E.t); let n = 0;
+  await Promise.race([Promise.all(ps.map(p => caras(p).catch(() => {}).then(() => M.avanzar(.6 + ++n / ps.length * .4)))), new Promise(ok => setTimeout(ok, M.yaEntro() ? 300 : 900))]);
+  M.abrir(); setTimeout(() => niebla?.solo(), 500); setTimeout(() => { import('./ficha.js'); import('./viva.js'); }, 1200); // la ficha queda lista antes de que la abran
   if (id) { history.replaceState(null, '', location.pathname + location.hash); if (visible(buscar(E.t, id))) verProducto(id); }
 }
-let dibujada = '';
+// Al apoyar el dedo sobre un perfume ya se va buscando su foto grande: cuando se abre, está más cerca.
+addEventListener('pointerdown', e => { const id = e.target.closest?.('[data-ver]')?.dataset.ver, p = id && E.t && buscar(E.t, id); if (!p) return; import('./ficha.js'); if (p.hd && p.hd !== p.foto) caras(p, true).catch(() => {}); }, { passive: true });
+// ---------- interruptor Femenino / Masculino ----------
+Modo.poner(Modo.ella() ? 'ella' : 'el', false);
+const deEnlace = () => { const p = buscar(E.t, new URLSearchParams(location.search).get('perfume')); if (p && !Modo.elegido() && p.genero === 'Mujer') { Modo.poner('ella', false); M.filtrarPor(Modo.genero()); } }; // quien llega por un perfume de mujer entra de ese lado
+$('.modo').addEventListener('click', e => {
+  const m = e.target.closest('button')?.dataset.irModo; if (!m || m === document.documentElement.dataset.modo) return;
+  const cambia = () => { Modo.poner(m); M.filtrarPor(Modo.genero()); if (!E.t) return; E.t.productos = Modo.primero(E.t.productos); pintarVitrina(); if (!$('#vitrina').hidden) scrollTo({ top: 0, behavior: 'instant' }); };
+  if (document.startViewTransition && !sin3d0 && E.t) document.startViewTransition(cambia); else cambia();
+});
+let dibujada = ''; const firmar = t => JSON.stringify(t, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v); // el orden en que llegan los datos no cuenta
 const falla = () => { M.abrir(); if (!E.t) $('#secciones').innerHTML = '<p class="cargando">No pudimos cargar los perfumes. Revisá tu conexión y volvé a abrir la página.</p>'; };
 try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { const f = JSON.stringify(t); if (f === dibujada) return; dibujada = f; // llegó lo mismo que ya se ve: no se redibuja
-      const primera = !E.t; usarPropias(t.notas, E.motor.foto); E.t = { ...t, productos: t.productos.map(p => { const n = conNotas(p); return { ...n, marca: marcaDe(n) }; }) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
+    t => { const f = firmar(t); if (f === dibujada) return; dibujada = f; // llegó lo mismo que ya se ve: no se redibuja
+      const primera = !E.t; usarPropias(t.notas, E.motor.foto); E.t = { ...t, productos: t.productos.map(p => { const n = conNotas(p); return { ...n, marca: marcaDe(n) }; }) }; if (primera) deEnlace(); E.t.productos = Modo.primero(E.t.productos); if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; lugarAdmin(); if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }

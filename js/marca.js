@@ -1,4 +1,5 @@
 // La experiencia de marca: entrada, vidrio empañado, buscador, perfume ideal, cara a cara, favoritos y colección.
+import { ella, genero } from './modo.js';
 import { $, $$, esc, gs, verPrecio, enOferta, SECCIONES, ANIMOS, MOMENTOS, visible, comprable, precioDe, accion, ventana, aviso } from './util.js';
 import { separar, fotoNota, notaChica, tonoNota } from './notas.js';
 import { mini, frasco, llenar, aromas } from './vitrina.js';
@@ -13,7 +14,7 @@ export const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') 
 // ---------- entrada: el nombre se llena como un frasco, con el avance real de la carga ----------
 let avance = 0;
 export function avanzar(v) { avance = Math.max(avance, v); $('#entrada')?.style.setProperty('--v', avance); }
-export function abrir() { const e = $('#entrada'); if (!e || e.classList.contains('sale')) return; avanzar(1); setTimeout(() => { e.classList.add('sale'); document.body.classList.add('abierta'); setTimeout(() => e.remove(), 1100); }, quieto ? 0 : 320); try { sessionStorage.setItem('amoraAR.entro', '1'); } catch {} }
+export function abrir() { const e = $('#entrada'); if (!e || e.classList.contains('sale')) return; avanzar(1); setTimeout(() => { e.classList.add('sale'); document.body.classList.add('abierta'); setTimeout(() => e.remove(), 1100); }, quieto ? 0 : 120); try { sessionStorage.setItem('amoraAR.entro', '1'); } catch {} }
 export const yaEntro = () => { try { return !!sessionStorage.getItem('amoraAR.entro'); } catch { return false; } };
 
 // ---------- vidrio empañado: se limpia con el dedo y aparecen los perfumes ----------
@@ -23,8 +24,8 @@ export function vaho(caja, zona) { // zona(): dónde están los frascos, con tap
   const sello = document.createElement('canvas');
   const empanar = () => {
     W = caja.clientWidth; H = caja.clientHeight; if (!W) return; const k = Math.min(1, 900 / W); cv.width = W * k; cv.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); R = W < 860 ? W * .15 : W * .062;
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,232,240,.93)'); g.addColorStop(.5, 'rgba(252,214,227,.9)'); g.addColorStop(1, 'rgba(255,238,244,.95)'); c.globalCompositeOperation = 'source-over'; c.fillStyle = g; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < W * H / 620; i++) { const x = Math.random() * W, y = Math.random() * H, r = Math.random() ** 3 * 3.6 + .5; c.fillStyle = `rgba(255,255,255,${.25 + Math.random() * .5})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (r > 2) { c.fillStyle = 'rgba(150,40,85,.2)'; c.beginPath(); c.arc(x + r * .25, y + r * .4, r * .7, 0, 7); c.fill(); } }
+    const g = c.createLinearGradient(0, 0, 0, H); const rosa = ella(); (rosa ? ['rgba(255,232,240,.93)', 'rgba(252,214,227,.9)', 'rgba(255,238,244,.95)'] : ['rgba(18,41,79,.94)', 'rgba(37,73,138,.9)', 'rgba(10,26,56,.95)']).forEach((x, i) => g.addColorStop(i / 2, x)); c.globalCompositeOperation = 'source-over'; c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 620; i++) { const x = Math.random() * W, y = Math.random() * H, r = Math.random() ** 3 * 3.6 + .5; c.fillStyle = `rgba(255,255,255,${rosa ? .25 + Math.random() * .5 : .14 + Math.random() * .36})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (r > 2) { c.fillStyle = rosa ? 'rgba(150,40,85,.2)' : 'rgba(6,16,35,.35)'; c.beginPath(); c.arc(x + r * .25, y + r * .4, r * .7, 0, 7); c.fill(); } }
     sello.width = sello.height = R * 2; const s = sello.getContext('2d'), q = s.createRadialGradient(R, R, R * .35, R, R, R); q.addColorStop(0, '#000'); q.addColorStop(.7, '#000c'); q.addColorStop(1, '#0000'); s.fillStyle = q; s.fillRect(0, 0, R * 2, R * 2);
   };
   const pasar = (x, y) => { c.globalCompositeOperation = 'destination-out'; const a = ult || { x, y }, d = Math.hypot(x - a.x, y - a.y), n = Math.max(1, Math.ceil(d / (R * .22))); for (let i = 1; i <= n; i++) c.drawImage(sello, a.x + (x - a.x) * i / n - R, a.y + (y - a.y) * i / n - R); if (d > 3 && Math.random() < .16 && gotas.length < 14) gotas.push({ x: x + (Math.random() - .5) * R, y: y + R * .6, v: 20 + Math.random() * 60, r: 2 + Math.random() * 2.6, t: 40 + Math.random() * H * .32 }); ult = { x, y }; };
@@ -42,7 +43,7 @@ export function vaho(caja, zona) { // zona(): dónde están los frascos, con tap
     for (let i = 1; i < recorrido.length; i++) largo += Math.hypot(recorrido[i][0] - recorrido[i - 1][0], recorrido[i][1] - recorrido[i - 1][1]);
   };
   const camino = u => { let d = u * largo; for (let i = 1; i < recorrido.length; i++) { const [a, b] = [recorrido[i - 1], recorrido[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === recorrido.length - 1) { const q = l ? Math.min(1, d / l) : 0; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q + Math.sin(u * 40) * R * .07]; } d -= l; } return recorrido[0]; };
-  function solo(ms = 2100) { listo = true; ult = null; trazar(); if (!ms) { for (let i = 0; i <= 160; i++) pasar(...camino(i / 160)); ult = null; return pedir(); } const t0 = performance.now(); let u0 = 0; const paso = t => { if (muerto) return; const u = Math.min(1, Math.max(0, (t - t0) / ms)), dedo = ult; ult = camino(u0); for (let k = u0; k < u; k += .006) pasar(...camino(k)); pasar(...camino(u)); ult = dedo; u0 = u; pedir(); if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
+  function solo(ms = 2100) { listo = true; ult = null; if (!caja.clientWidth) return; trazar(); if (!ms) { for (let i = 0; i <= 160; i++) pasar(...camino(i / 160)); ult = null; return pedir(); } const t0 = performance.now(); let u0 = 0; const paso = t => { if (muerto) return; const u = Math.min(1, Math.max(0, (t - t0) / ms)), dedo = ult; ult = camino(u0); for (let k = u0; k < u; k += .006) pasar(...camino(k)); pasar(...camino(u)); ult = dedo; u0 = u; pedir(); if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
   empanar(); an = caja.clientWidth; ro.observe(caja); bajar();
   return { solo, destruir() { muerto = true; ro.disconnect(); removeEventListener('scroll', bajar); cv.remove(); } };
 }
@@ -71,14 +72,15 @@ export const irA = s => { const e = $(s); if (e && !$('#vitrina').hidden) e.scro
 // ---------- colección completa, con filtros que reacomodan las tarjetas ----------
 const FILTROS = [['', 'Todos'], ...SECCIONES.map(s => ['s:' + s.id, s.nombre]), ['g:Mujer', 'Para ella'], ['g:Hombre', 'Para él'], ['g:Unisex', 'Unisex'], ['m:De noche', 'De noche']];
 const pasa = (p, f) => !f || (f[0] === 's' ? p.seccion === f.slice(2) : f[0] === 'g' ? p.genero === f.slice(2) : p.momento === f.slice(2) || p.momento === 'Día y noche');
-let filtro = '', todas = false; const TOPE = 16, enOrden = () => bloques(todos()).flatMap(b => b.ps);
+let filtro = 'g:' + genero(), todas = false; const TOPE = 16, enOrden = () => bloques(todos()).flatMap(b => b.ps);
+export const filtrarPor = g => { filtro = 'g:' + g; todas = false; };
 export function vColeccion(tarjeta) {
   const ps = todos(); if (!ps.length) return ''; const hay = FILTROS.filter(([f]) => !f || (n => n && n < ps.length)(ps.filter(p => pasa(p, f)).length)); if (!hay.some(([f]) => f === filtro)) filtro = '';
   return `<section class="colec" id="coleccion"><div class="col-t"><h2>La colección</h2><p aria-live="polite" id="col-n"></p></div>${(c => c ? `<div class="casas corrida" role="group" aria-label="Diseñadores">${c}</div>` : '')(vCasas(ps, mini))}${hay.length > 1 ? `<div class="col-f" role="group" aria-label="Filtrar la colección">${hay.map(([f, t]) => `<button type="button" data-col="${esc(f)}" aria-pressed="${f === filtro}">${t}</button>`).join('')}</div>` : ''}<div class="grilla">${vBloques(ps, tarjeta)}</div><p class="mas" hidden><button class="btn claro" type="button" id="col-mas"></button></p></section>`;
 }
 export function animarColeccion(raiz) {
   const s = $('#coleccion', raiz); if (!s) return; const ps = enOrden(), cs = $$('.grilla>.prod', s), ts = $$('.marca-t', s).map(t => { const l = []; for (let e = t.nextElementSibling; e?.matches('.prod'); e = e.nextElementSibling) l.push(e); return [t, l]; });
-  const poner = mover => { const a = mover && !quieto ? new Map(cs.filter(c => !c.hidden).map(c => [c, c.getBoundingClientRect()])) : null; let n = 0, v = 0; cs.forEach((c, i) => { const si = pasa(ps[i], filtro); n += si; c.hidden = !si || !todas && v >= TOPE; v += !c.hidden; });
+  const poner = mover => { s.dataset.z = filtro.startsWith('g:') ? filtro.slice(2) : ''; const a = mover && !quieto ? new Map(cs.filter(c => !c.hidden).map(c => [c, c.getBoundingClientRect()])) : null; let n = 0, v = 0; cs.forEach((c, i) => { const si = pasa(ps[i], filtro); n += si; c.hidden = !si || !todas && v >= TOPE; v += !c.hidden; });
     ts.forEach(([t, l]) => { t.hidden = l.every(c => c.hidden); const k = l.filter(c => pasa(ps[cs.indexOf(c)], filtro)).length; $('span', t).textContent = k === 1 ? '1 perfume' : k + ' perfumes'; });
     $('#col-n', s).textContent = n === 1 ? '1 perfume' : n + ' perfumes'; const m = $('.mas', s); m.hidden = v >= n; $('#col-mas', s).textContent = `Ver los ${n} perfumes`;
     if (a) cs.forEach(c => { if (c.hidden) return; const b = a.get(c), r = c.getBoundingClientRect(); if (r.top > innerHeight * 1.5) return; c.animate(b ? [{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'none' }] : [{ opacity: 0, transform: 'scale(.86) translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' }); }); };
