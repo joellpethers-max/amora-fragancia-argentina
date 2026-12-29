@@ -40,7 +40,7 @@ const mirar = new IntersectionObserver(es => es.forEach(async e => {
 export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto" ${tag === 'button' ? `type="button" aria-label="Ver ${esc(p.nombre)}"` : ''} ${extra} ${p.foto ? `data-foto="${esc(p.foto)}" data-alt="${esc(p.nombre)}"` : ''}>${sinFoto(p)}</${tag}>`;
 export const activarFotos = (r = document) => $$('[data-foto]:not([data-ver])', r).forEach(e => mirar.observe(e)); // las tarjetas esperan su foto recortada (abajo)
 // ---------- 3D de cada perfume ----------
-const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
+const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
 const ONLY_YOU = [171, 132, 91]; const hechas = new Map(); // recortes ya armados, para no repetir el trabajo
 export async function caras(p, grande, conAtras = grande) { // la foto real recortada; sin foto, un frasco dibujado en 3D
   const m = E.motor, tam = grande ? 'grande' : 'chica', una = (id, sil) => { const k = tam + id + sil; if (!hechas.has(k)) hechas.set(k, (async () => {
@@ -71,7 +71,7 @@ function tarjetaPack(pk) {
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amoraAR.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(notaChica).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
-const tarjeta = p => `<article class="prod ${zona(p)}"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
+const tarjeta = p => `<article class="prod ${zona(p)}"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'De diseñador' : 'Only You', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
   const v = vistaDe(s.id), q = plano(v.q.trim()), de = deSeccion(s), b = q && entender(v.q, de);
   let ps = de.filter(p => (!v.fav || fav.has(p.id)) && (!b || b.puntos(p)));
@@ -160,7 +160,7 @@ function pintarMas() {
   activarFotos(c); animarTarjetas(c); animarResto(c, enPack, caras);
 }
 const igValido = u => /^[\w.]+$/.test(u);
-// Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
+// Cada sección es un panel propio, elegido por la dirección (#originales, #only-you).
 const actual = () => SECCIONES.find(s => '#' + s.id === location.hash) || E.t && (rutaMarca(location.hash, aca()) || rutaMarca(location.hash, E.t.productos.filter(visible))) || undefined;
 const packDeAca = pk => pk.productos.every(i => Modo.deAca(buscar(E.t, i)));
 const deTipo = s => SECCIONES.includes(s) ? s.id : null; // null: diseñadores no tiene frasco propio en la portada
@@ -301,7 +301,7 @@ async function iniciar3d() {
     const { crear } = await import('./escena.js'); await document.fonts?.load('600 40px "Bodoni Moda"').catch(() => {});
     const links = $$('#rotulos a');
     escena = crear($('#escena'), {
-      frascos: [{ id: 'originales', forma: 'ancho', color: 0xb02560, tapa: 0x43102f, arriba: 'Amora', abajo: 'Originales', x: -1.65, pedestal: .3 }, { id: 'replicas', forma: 'redondo', color: 0x6b1d6a, tapa: 0xd3135e, arriba: 'Amora', abajo: 'Réplicas', x: .3, pedestal: .5 }, { id: 'only-you', forma: 'mini', color: 0xc9642f, tapa: 0x43102f, arriba: 'Only You', abajo: 'Mini', x: 1.75, pedestal: .8 }],
+      frascos: [{ id: 'originales', forma: 'ancho', color: 0xb02560, tapa: 0x43102f, arriba: 'Amora', abajo: 'Fragancia', x: -1.1, pedestal: .3 }, { id: 'only-you', forma: 'mini', color: 0xc9642f, tapa: 0x43102f, arriba: 'Only You', abajo: 'Mini', x: 1.2, pedestal: .8 }],
       alTocar: id => { if (!actual()) setTimeout(() => { if (!actual()) location.hash = id; }, 550); },
       alMover: ps => ps.forEach((p, i) => { links[i].style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,0)`; }),
     });
@@ -330,8 +330,8 @@ async function empezar() {
 // Al apoyar el dedo sobre un perfume ya se va buscando su foto grande: cuando se abre, está más cerca.
 addEventListener('pointerdown', e => { const id = e.target.closest?.('[data-ver]')?.dataset.ver, p = id && E.t && buscar(E.t, id); if (!p) return; import('./ficha.js'); if (p.hd && p.hd !== p.foto) caras(p, true).catch(() => {}); }, { passive: true });
 // ---------- interruptor Femenino / Masculino ----------
-Modo.poner(Modo.ella() ? 'ella' : 'el', false);
-const deEnlace = () => { const p = buscar(E.t, new URLSearchParams(location.search).get('perfume')); if (p && !Modo.deAca(p)) Modo.poner(p.genero === 'Mujer' ? 'ella' : 'el', false); }; // quien llega por el enlace de un perfume entra del lado de ese perfume
+Modo.poner(Modo.ella() ? 'ella' : 'el');
+const deEnlace = () => { const p = buscar(E.t, new URLSearchParams(location.search).get('perfume')); if (p && !Modo.deAca(p)) Modo.poner(p.genero === 'Mujer' ? 'ella' : 'el'); }; // quien llega por el enlace de un perfume entra del lado de ese perfume
 addEventListener('click', e => {
   const m = e.target.closest?.('[data-ir-modo]')?.dataset.irModo; if (!m || m === document.documentElement.dataset.modo) return;
   const cambia = () => { Modo.poner(m); M.deNuevo(); guia = { quien: '', tipo: '', monto: '' }; if (!E.t) return; E.t.productos = Modo.primero(E.t.productos); pintarVitrina(); if (!$('#vitrina').hidden) scrollTo({ top: 0, behavior: 'instant' }); };

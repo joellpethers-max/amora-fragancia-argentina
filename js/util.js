@@ -1,8 +1,7 @@
 import { P, paginaDe } from './pais.js';
 export const SECCIONES = [
-  { id: 'originales', nombre: 'Originales', texto: 'Perfumes originales, en su frasco y presentación de fábrica.' },
-  { id: 'replicas', nombre: 'Réplicas', texto: 'Réplicas: no son productos originales de la marca que evocan.' },
-  { id: 'only-you', nombre: 'Only You', texto: 'Réplicas pequeñitas, para la cartera o para probar. No son productos originales.' },
+  { id: 'originales', nombre: 'Perfumes de diseñador', texto: 'Las casas que más te gustan, en un solo lugar.' },
+  { id: 'only-you', nombre: 'Only You', texto: 'Miniaturas inspiradas en perfumes de diseñador, para la cartera o para probar.' },
 ];
 export const NIVELES = [
   { id: 'bronce', nombre: 'Bronce' }, { id: 'plata', nombre: 'Plata' }, { id: 'oro', nombre: 'Oro' },

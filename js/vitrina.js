@@ -18,7 +18,7 @@ export const llenar = r => $$('[data-mini]:not(.esta)', r).forEach(e => ver.obse
 // ---------- puertas ----------
 export function vPuertas(t) {
   return `<div class="puertas p2">${SECCIONES.map(s => { const ps = t.productos.filter(p => p.seccion === s.id && visible(p)), con = ps.filter(p => p.foto && p.volumen).sort((a, b) => rango(a) - rango(b) || (b.corte || 0) - (a.corte || 0)).slice(0, 3);
-    return `<a class="puerta ${s.id}" href="#${s.id}"><div class="p-t"><h2>${s.nombre}</h2><p>${s.texto}</p></div><div class="p-f n${con.length || 1}">${con.map(p => mini(p)).join('') || '<span class="fco" data-mini="only-you"></span>'}</div><div class="p-p"><b>${ps.length ? ps.some(comprable) ? `Desde ${gs(Math.min(...ps.filter(comprable).map(p => p.precio)))}` : 'Consultar precio' : 'Muy pronto'}</b><span>${ps.length ? `Ver ${ps.length === 1 ? 'el perfume' : `los ${ps.length} perfumes`}` : 'Conocelos'}</span></div></a>`; }).join('')}</div>`;
+    return `<a class="puerta ${s.id}" href="#${s.id}"><div class="p-t"><h2>${s.nombre}</h2><p>${s.texto}</p></div><div class="p-f n${con.length || 1}">${con.map(p => mini(p)).join('') || '<span class="fco" data-mini="only-you"></span>'}</div><div class="p-p"><b>${ps.length ? ps.some(comprable) ? `Desde ${gs(Math.min(...ps.filter(comprable).map(p => p.precio)))}` : 'Consultar precio' : 'Próximamente'}</b><span>${ps.length ? `Ver ${ps.length === 1 ? 'el perfume' : `los ${ps.length} perfumes`}` : 'Conocelos'}</span></div></a>`; }).join('')}</div>`;
 }
 export const vDesfile = ps => ps.filter(p => p.foto && p.volumen).sort((a, b) => rango(a) - rango(b) || (b.corte || 0) - (a.corte || 0)).slice(0, 5).map(p => `<button type="button" data-ver="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}">${mini(p)}</button>`).join('');
 

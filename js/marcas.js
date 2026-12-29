@@ -36,7 +36,7 @@ export function bloques(ps) {
   const l = marcas(ps), con = l.filter(g => g.marca), sin = l.find(g => !g.marca), solas = con.filter(g => g.ps.length > 1), chicas = con.filter(g => g.ps.length < 2).flatMap(g => g.ps);
   const r = solas.map(g => ({ titulo: g.marca, ir: slug(g.marca), ps: g.ps }));
   if (chicas.length) r.push({ titulo: r.length ? 'Más diseñadores' : 'Diseñadores', ir: '', ps: chicas });
-  if (sin) r.push({ titulo: sin.ps.every(p => p.seccion !== 'originales') ? 'Réplicas' : 'Otros perfumes', ir: '', ps: sin.ps });
+  if (sin) r.push({ titulo: sin.ps.every(p => p.seccion !== 'originales') ? 'Only You' : 'Otros perfumes', ir: '', ps: sin.ps });
   return r;
 }
 const cuantos = n => n === 1 ? '1 perfume' : n + ' perfumes';

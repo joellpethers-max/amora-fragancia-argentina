@@ -8,7 +8,7 @@ import { ordenar, bloques, vBloques, vCasas } from './marcas.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const plano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let X = null; export const usar = x => { X = x; };
-const todos = () => X.tienda().productos.filter(visible), notas = p => [p.salida, p.corazon, p.fondo].flatMap(separar), tienda1 = p => p.seccion === 'originales' ? 'Original' : 'Réplica';
+const todos = () => X.tienda().productos.filter(visible), notas = p => [p.salida, p.corazon, p.fondo].flatMap(separar), tienda1 = p => p.seccion === 'originales' ? 'De diseñador' : 'Only You';
 const may = s => s[0].toUpperCase() + s.slice(1);
 export const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1);
 
